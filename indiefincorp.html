@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IndieFincorp</title>
+<meta name="claude:search" content="Landing page for IndieFincorp, an AI financial analysis and slide generation product. Includes a replayable analysis log, a sample sandbox, a dated US, Indian and crude oil market snapshot chart, features, security and free pricing.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fa;--card:#fff;--ink:#102a43;--mute:#52667a;--line:#d5dee7;--acc:#0b6e69;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1a29;--card:#132638;--ink:#e8eff5;--mute:#a3b6c8;--line:#294157;--acc:#4fc3b8;--on:#06201e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1a29;--card:#132638;--ink:#e8eff5;--mute:#a3b6c8;--line:#294157;--acc:#4fc3b8;--on:#06201e;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif}
+.w{max-width:1040px;margin:auto;padding:0 20px}section{padding:48px 0;border-top:1px solid var(--line)}
+h1,h2,.brand{font-family:"Source Serif 4",Georgia,serif;line-height:1.15}h1{font-size:clamp(2.1rem,6vw,3.5rem);margin:.2em 0}h2{font-size:1.8rem;margin-top:0}h3{margin:0 0 4px;font-size:1.05rem}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:14px}.brand{font-size:1.35rem}
+a{color:var(--acc)}.btn,button{display:inline-block;background:var(--acc);color:var(--on);border:0;border-radius:4px;padding:11px 18px;font:600 1rem "IBM Plex Sans",sans-serif;text-decoration:none;cursor:pointer}
+.g{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.box{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px}p,li{color:var(--mute)}
+ol{min-height:15em;padding-left:20px}li.on{color:var(--ink)}
+input{width:100%;padding:12px;margin-bottom:12px;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.price{font-size:1.6rem;color:var(--ink);margin:4px 0}small{color:var(--mute)}
+</style>
+</head>
+<body>
+<nav class="w"><span class="brand">IndieFincorp</span><span><a href="#markets">Markets</a>&nbsp;&nbsp; <a href="#pricing">Free</a></span></nav>
+<main class="w">
+<section class="g">
+ <div><h1>Institutional-Grade Analysis. Boardroom-Ready Presentation.</h1>
+ <p>An AI analyst that cross-checks sources, stress-tests assumptions and turns the result into cited slides.</p>
+ <a class="btn" href="#demo">Try the sample</a></div>
+ <div class="box"><h3>Think Tank at work</h3><small>Illustrative sequence, not live data</small>
+ <ol id="log"></ol><button id="replay">Replay</button></div>
+</section>
+<section id="markets"><h2>Market snapshot</h2><p>Daily change at the close. A fixed snapshot, not a live feed.</p><div class="box" id="mk"></div><small>US and crude: 7 December 2026. India: 8 December 2026. Compiled from published news reports; verify before use.</small></section>
+<section><h2>Two engines, one chain of evidence</h2><div class="g">
+ <div><h3>Think Tank Engine</h3><p>Ingests market data and filings, reconciles conflicts, challenges assumptions and scores confidence.</p></div>
+ <div><h3>Presentation Engine</h3><p>Translates the analysis into a narrative: thesis, evidence, scenarios and risks.</p></div></div></section>
+<section><h2>Core features</h2><div class="g">
+ <div class="box"><h3>Multi-source verification</h3><p>Flags conflicts and single-source claims to reduce unsupported output.</p></div>
+ <div class="box"><h3>Bull and bear modeling</h3><p>Compare scenarios with explicit assumptions and drawdown drivers.</p></div>
+ <div class="box"><h3>Confidence scoring</h3><p>For example, 96% based on 3 sources. It measures evidential support, not outcome probability.</p></div>
+ <div class="box"><h3>Live updates</h3><p>Linked slides refresh with the market. Lock a version before committee.</p></div></div></section>
+<section><h2>Trust, security and compliance</h2><p>Designed around isolated client workspaces, no training of shared models on client data, and a source citation for every data point. SOC 2 examination is on the roadmap and not yet completed.</p></section>
+<section id="demo"><h2>Sample sandbox</h2>
+ <input id="q" aria-label="Your thesis" placeholder="Analyze the impact of rising copper prices on EV margins">
+ <button id="run">Show sample outline</button>
+ <div id="out" class="box" hidden style="margin-top:16px"></div></section>
+<section id="pricing"><h2>Pricing</h2><div class="box"><p class="price">Free</p><p>No subscription fee.</p></div>
+ <p>Access is not open yet.</p></section>
+</main>
+<footer class="w"><section><small>© 2026 IndieFincorp. For informational purposes only. Not investment, legal, tax or accounting advice, and not an offer or solicitation to buy or sell any security. AI output may contain errors and must be independently verified. Past performance does not guarantee future results.</small></section></footer>
+<script>
+[['US'],['S&P 500','7,222.54',-1.02],['Nasdaq Composite','23,826.04',-1.49],['Dow Jones','50,420.61',-0.67],['India'],['Nifty 50','25,935.35',0.05],['Sensex','84,406.94',-0.08],['Crude oil, per barrel'],['Brent','$89.89',-1.9],['WTI','$81.59',-1.88]].forEach(([n,v,c])=>{const d=document.createElement('div');if(v){const w=Math.max(Math.abs(c)*25,.5);d.style.marginBottom='10px';d.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px"><span>${n} ${v}</span><span>${c>0?'+':''}${c.toFixed(2)}%</span></div><div style="position:relative;height:8px;border-left:0"><i style="position:absolute;left:50%;top:-2px;height:12px;width:1px;background:var(--mute)"></i><i style="position:absolute;height:8px;width:${w}%;left:${c<0?50-w:50}%;background:${c<0?'#d9534f':'var(--acc)'}"></i></div>`}else{d.innerHTML=`<h3>${n}</h3>`}document.getElementById('mk').appendChild(d)});
+const steps=["Ingesting live futures…","Cross-referencing SEC filings…","Reconciling consensus figures…","Stress-testing scenarios…","Scoring confidence…","Rendering cited slides."];
+const log=document.getElementById('log');let t;
+function play(){clearInterval(t);log.innerHTML='';let i=0;const add=()=>{const li=document.createElement('li');li.className='on';li.textContent=steps[i++];log.appendChild(li);if(i>=steps.length)clearInterval(t)};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){while(i<steps.length)add()}else{add();t=setInterval(add,800)}}
+document.getElementById('replay').onclick=play;play();
+document.getElementById('run').onclick=()=>{const q=document.getElementById('q'),o=document.getElementById('out');o.hidden=false;o.textContent='';
+const h=document.createElement('h3');h.textContent=q.value||q.placeholder;const p=document.createElement('p');p.textContent='Sample outline only, no analysis is run: 1. Thesis. 2. Evidence and sources. 3. Bull, base and bear cases. 4. Risks and confidence.';o.append(h,p)};
+</script>
+</body>
+</html>
