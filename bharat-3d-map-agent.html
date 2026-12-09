@@ -156,13 +156,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const telHref = p => 'tel:' + String(p).replace(/[^\d+]/g, '');
 
 /* ================= 2. 3D मैप ================= */
+const isMobile = window.matchMedia('(max-width: 700px)').matches;
 const map = new maplibregl.Map({
   container: 'map',
   center: [78.6569, 22.9734],
   zoom: 4.6,
-  pitch: 55,
+  pitch: isMobile ? 40 : 55,
   bearing: -10,
-  maxPitch: 80,
+  maxPitch: 70,
+  fadeDuration: 0,
   style: {
     version: 8,
     sources: {
@@ -201,7 +203,7 @@ function pillarData() {
 }
 
 map.on('load', () => {
-  map.setTerrain({ source:'dem', exaggeration:1.6 });
+  if (!isMobile) map.setTerrain({ source:'dem', exaggeration:1.6 });
   map.addSource('pillars', { type:'geojson', data: pillarData() });
   map.addLayer({
     id:'pillars', type:'fill-extrusion', source:'pillars',
@@ -281,6 +283,14 @@ terrainBtn.onclick = () => {
   map.setTerrain(on ? { source:'dem', exaggeration:1.6 } : null);
   map.easeTo({ pitch: on ? 55 : 0, duration: 800 });
 };
+
+if (isMobile) {
+  terrainBtn.classList.remove('on');
+  document.getElementById('filters').classList.add('closed');
+  document.getElementById('filtersArrow').textContent = '▸';
+  document.getElementById('aiPanel').classList.add('closed');
+  document.getElementById('aiArrow').textContent = '▸';
+}
 
 /* ================= 6. GPS (एक ही बार) ================= */
 let userLat = 28.6139, userLng = 77.2090, gpsReady = false, userMarker = null;
