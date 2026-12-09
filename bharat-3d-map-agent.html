@@ -1,296 +1,454 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>भारत 3D नक्शा + AI एजेंट | IndieFincorp</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
 <style>
-  :root{--bg:#0e1116;--card:#151a22ee;--fg:#f2f4f8;--mut:#9aa4b2;--acc:#ff9933;--acc2:#138808;--bd:#ffffff22}
-  *{box-sizing:border-box}
-  html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);
-    font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}
-  #map{position:absolute;inset:0}
-  .top{position:absolute;z-index:5;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;
-    display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
-  .top button{pointer-events:auto;min-height:42px;padding:0 13px;border-radius:12px;border:1px solid var(--bd);
-    background:var(--card);color:var(--fg);font-size:14px;backdrop-filter:blur(8px)}
-  .top .gps{background:var(--acc);color:#111;border-color:transparent;font-weight:600}
-  .top button.on{outline:2px solid var(--acc)}
-  .city{background:#151a22d9;color:#fff;border:1px solid var(--bd);border-radius:8px;padding:2px 7px;font-size:12px;
-    white-space:nowrap;cursor:pointer;backdrop-filter:blur(4px)}
-  .me{width:18px;height:18px;border-radius:50%;background:#2d7dff;border:3px solid #fff;box-shadow:0 0 0 0 #2d7dffaa;
-    animation:p 1.8s infinite}
-  @keyframes p{70%{box-shadow:0 0 0 18px #2d7dff00}100%{box-shadow:0 0 0 0 #2d7dff00}}
-  /* AI agent sheet */
-  #agent{position:absolute;z-index:6;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
-    max-width:560px;background:var(--card);border:1px solid var(--bd);border-radius:16px;backdrop-filter:blur(10px);
-    display:flex;flex-direction:column;max-height:52vh}
-  #agent header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;font-weight:600;cursor:pointer}
-  #agent header small{color:var(--mut);font-weight:400}
-  #log{overflow:auto;padding:0 12px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
-  .m{padding:8px 11px;border-radius:12px;font-size:14.5px;line-height:1.4;max-width:88%;white-space:pre-wrap}
-  .m.u{align-self:flex-end;background:#2d7dff;color:#fff}
-  .m.a{align-self:flex-start;background:#ffffff14}
-  .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 2px}
-  .chips button{flex:none;border:1px solid var(--bd);background:transparent;color:var(--fg);border-radius:999px;
-    padding:6px 11px;font-size:13px}
-  form{display:flex;gap:6px;padding:8px 12px 12px}
-  input{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--bd);background:#0003;color:var(--fg);padding:0 12px;font-size:16px}
-  form button{min-height:42px;padding:0 14px;border-radius:12px;border:0;background:var(--acc2);color:#fff;font-size:15px}
-  #agent.min #log,#agent.min .chips,#agent.min form{display:none}
-  .maplibregl-ctrl-top-right{margin-top:56px}
+  :root { --bg:#0b1220; --panel:rgba(15,26,46,.94); --line:#1f3a5f; --text:#e6edf7; --muted:#9ecbff; --blue:#2f81f7; --green:#22c55e; --red:#ef4444; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+  #map { position: absolute; inset: 0; }
+  .topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 10; padding: calc(8px + env(safe-area-inset-top,0px)) 12px 8px;
+    background: linear-gradient(90deg,#0f1a2e,#12233d); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; box-shadow: 0 2px 12px rgba(0,0,0,.5); }
+  .topbar h1 { font-size: 15px; font-weight: 600; color: #7fd1ff; margin-right: 4px; }
+  .chip { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: #1f3a5f; color: var(--muted); border: 1px solid transparent; cursor: pointer; font-weight: 500; }
+  .chip:hover { background: #274a78; }
+  .chip.on { background: var(--blue); color: #fff; }
+  .panel { position: absolute; z-index: 10; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+  #filters { top: 96px; left: 10px; width: 210px; max-height: 50vh; overflow-y: auto; }
+  #filters .head { display:flex; justify-content: space-between; align-items:center; font-size: 13px; color: #7fd1ff; cursor: pointer; }
+  #filters.closed .list { display: none; }
+  #filters label { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 4px; border-radius: 6px; cursor: pointer; }
+  #filters label:hover { background: #16263f; }
+  #filters input { accent-color: var(--blue); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  #lostBtn { position: absolute; top: 96px; right: 10px; z-index: 10; background: var(--red); }
+  #aiPanel { bottom: calc(10px + env(safe-area-inset-bottom,0px)); left: 10px; right: 10px; max-width: 640px; margin: 0 auto; }
+  #aiPanel .head { display:flex; justify-content: space-between; font-size: 13px; color: #7fd1ff; cursor: pointer; margin-bottom: 8px; }
+  #aiPanel.closed .body { display: none; }
+  #aiPanel.closed .head { margin-bottom: 0; }
+  .row { display: flex; gap: 8px; }
+  #aiInput { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 10px; border: 1px solid #2a4a72; background: #0b1728; color: var(--text); font-size: 14px; outline: none; }
+  #aiInput:focus { border-color: var(--blue); }
+  button { padding: 12px 16px; border-radius: 10px; border: none; cursor: pointer; background: var(--blue); color: #fff; font-weight: 600; font-size: 14px; }
+  button:hover { filter: brightness(1.1); }
+  button:focus-visible, .chip:focus-visible, input:focus-visible { outline: 2px solid #7fd1ff; outline-offset: 2px; }
+  #micBtn { background: #8b5cf6; }
+  #micBtn.listening { background: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .6; } }
+  @media (prefers-reduced-motion: reduce) { #micBtn.listening { animation: none; } }
+  #aiReply { margin-top: 10px; font-size: 13px; line-height: 1.5; color: #b6cbe6; max-height: 28vh; overflow-y: auto; }
+  #aiReply .item { padding: 7px 9px; background: #10203a; border-radius: 8px; margin-top: 6px; cursor: pointer; border-left: 3px solid var(--blue); }
+  #aiReply .item:hover { background: #16294a; }
+  #aiReply a, .popup a { color: var(--green); font-weight: 600; }
+  .pin { width: 28px; height: 28px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .pin span { transform: rotate(45deg); font-size: 14px; }
+  .maplibregl-popup-content { background: #0f1a2e; color: var(--text); border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+  .maplibregl-popup-tip { border-top-color: #0f1a2e !important; border-bottom-color: #0f1a2e !important; }
+  .maplibregl-popup-close-button { color: #fff; font-size: 18px; }
+  .popup b { color: #7fd1ff; }
+  .popup small { color: #f59e0b; }
+  .popup hr { border: 0; border-top: 1px solid var(--line); margin: 8px 0; }
+  @media (max-width: 600px) { #filters { width: 180px; } .topbar h1 { font-size: 13px; } }
 </style>
 </head>
 <body>
+
 <div id="map"></div>
 
-<div class="top">
-  <button id="gps" class="gps" type="button">📍 GPS</button>
-  <button id="b-india" type="button">🇮🇳 पूरा भारत</button>
-  <button id="b-sat" class="on" type="button">🛰 सैटेलाइट</button>
-  <button id="b-pil" class="on" type="button">🏙 3D पिलर</button>
-  <button id="b-tour" type="button">▶ टूर</button>
+<div class="topbar">
+  <h1>📍 भारत 3D नक्शा + AI एजेंट</h1>
+  <button class="chip" id="gpsBtn">📍 GPS</button>
+  <button class="chip on" id="satBtn">🛰 सैटेलाइट</button>
+  <button class="chip on" id="pillarBtn">🏙 3D पिलर</button>
+  <button class="chip on" id="terrainBtn">⛰ 3D भू-भाग</button>
+  <button class="chip" id="tourBtn">▶ टूर</button>
 </div>
 
-<section id="agent" aria-label="AI एजेंट">
-  <header id="agent-h"><span>🤖 भारत एजेंट <small>(बोलो या लिखो)</small></span><span id="chev">▾</span></header>
-  <div id="log" aria-live="polite"></div>
-  <div class="chips" id="chips"></div>
-  <form id="f"><input id="q" autocomplete="off" placeholder="जैसे: लेह दिखाओ, मेरे नज़दीकी शहर…"><button>भेजें</button></form>
-</section>
+<div id="filters" class="panel">
+  <div class="head" id="filtersHead"><b>श्रेणियाँ दिखाएँ</b><span id="filtersArrow">▾</span></div>
+  <div class="list" id="filterList" style="margin-top:8px"></div>
+</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<button id="lostBtn">🚨 मैं खो गया हूँ</button>
+
+<div id="aiPanel" class="panel">
+  <div class="head" id="aiHead"><b>🤖 भारत एजेंट (बोलो या लिखो)</b><span id="aiArrow">▾</span></div>
+  <div class="body">
+    <div class="row">
+      <input id="aiInput" type="text" placeholder="जैसे: मुंबई में अस्पताल / नज़दीकी पुलिस स्टेशन" />
+      <button id="micBtn" title="बोलकर बताएं">🎤</button>
+      <button id="sendBtn">भेजें</button>
+    </div>
+    <div id="aiReply"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
-/* =====================================================================
-   असली AI (LLM) जोड़ना हो तो अपने सर्वर का URL यहाँ डालें, जैसे:
-   const AGENT_ENDPOINT = 'https://your-worker.example.workers.dev/agent';
-   (API key कभी इस पेज में न रखें। Key सिर्फ़ आपके सर्वर पर रहे।)
-   सर्वर इस JSON में जवाब दे:
-   { "reply": "लेह लद्दाख की राजधानी है", "actions": [ {"tool":"fly","place":"Leh"} ] }
-   tools: fly(place) | india | gps | nearest | distance(a,b) | layer(sat|street) | pitch(deg) | rotate | tour | stop
-   खाली छोड़ेंगे तो नीचे वाला ऑफ़लाइन नियम-आधारित एजेंट चलेगा।
-   ===================================================================== */
-const AGENT_ENDPOINT = '';
-
-/* ---------- शहर: [English, हिंदी, lat, lng, वज़न(पिलर ऊँचाई), उपनाम…] ---------- */
-const P = [
- ['Delhi','दिल्ली',28.6139,77.2090,10,'dilli','delhi','दिल्ली','new delhi'],
- ['Mumbai','मुंबई',19.0760,72.8777,10,'mumbai','bombay','मुंबई'],
- ['Kolkata','कोलकाता',22.5726,88.3639,8,'kolkata','calcutta','कोलकाता'],
- ['Chennai','चेन्नई',13.0827,80.2707,8,'chennai','madras','चेन्नई'],
- ['Bengaluru','बेंगलुरु',12.9716,77.5946,9,'bengaluru','bangalore','बेंगलुरु','बैंगलोर'],
- ['Hyderabad','हैदराबाद',17.3850,78.4867,8,'hyderabad','हैदराबाद'],
- ['Ahmedabad','अहमदाबाद',23.0225,72.5714,6,'ahmedabad','अहमदाबाद'],
- ['Pune','पुणे',18.5204,73.8567,5,'pune','पुणे'],
- ['Jaipur','जयपुर',26.9124,75.7873,5,'jaipur','जयपुर'],
- ['Lucknow','लखनऊ',26.8467,80.9462,5,'lucknow','लखनऊ'],
- ['Varanasi','वाराणसी',25.3176,82.9739,3,'varanasi','banaras','kashi','वाराणसी','बनारस'],
- ['Amritsar','अमृतसर',31.6340,74.8723,3,'amritsar','अमृतसर'],
- ['Chandigarh','चंडीगढ़',30.7333,76.7794,3,'chandigarh','चंडीगढ़'],
- ['Shimla','शिमला',31.1048,77.1734,2,'shimla','शिमला'],
- ['Dehradun','देहरादून',30.3165,78.0322,2,'dehradun','देहरादून'],
- ['Srinagar','श्रीनगर',34.0837,74.7973,3,'srinagar','श्रीनगर','kashmir','कश्मीर'],
- ['Leh','लेह',34.1526,77.5771,2,'leh','लेह','ladakh','लद्दाख'],
- ['Bhopal','भोपाल',23.2599,77.4126,3,'bhopal','भोपाल'],
- ['Raipur','रायपुर',21.2514,81.6296,2,'raipur','रायपुर'],
- ['Patna','पटना',25.5941,85.1376,4,'patna','पटना'],
- ['Ranchi','रांची',23.3441,85.3096,2,'ranchi','रांची'],
- ['Bhubaneswar','भुवनेश्वर',20.2961,85.8245,3,'bhubaneswar','भुवनेश्वर'],
- ['Guwahati','गुवाहाटी',26.1445,91.7362,3,'guwahati','गुवाहाटी'],
- ['Gangtok','गंगटोक',27.3389,88.6065,1,'gangtok','गंगटोक','sikkim','सिक्किम'],
- ['Itanagar','ईटानगर',27.0844,93.6053,1,'itanagar','ईटानगर','arunachal','अरुणाचल'],
- ['Imphal','इंफाल',24.8170,93.9368,1,'imphal','इंफाल','manipur','मणिपुर'],
- ['Shillong','शिलांग',25.5788,91.8933,1,'shillong','शिलांग','meghalaya','मेघालय'],
- ['Panaji','पणजी',15.4909,73.8278,2,'panaji','goa','पणजी','गोवा'],
- ['Thiruvananthapuram','तिरुवनंतपुरम',8.5241,76.9366,3,'thiruvananthapuram','trivandrum','तिरुवनंतपुरम','kerala','केरल'],
- ['Kanyakumari','कन्याकुमारी',8.0883,77.5385,1,'kanyakumari','कन्याकुमारी'],
- ['Port Blair','पोर्ट ब्लेयर',11.6234,92.7265,1,'port blair','andaman','अंडमान','पोर्ट ब्लेयर'],
- ['Kavaratti','कवरत्ती',10.5667,72.6417,1,'kavaratti','lakshadweep','लक्षद्वीप','कवरत्ती']
-].map(a=>({en:a[0],hi:a[1],lat:a[2],lng:a[3],w:a[4],al:a.slice(5)}));
-
-const INDIA=[[68.0,6.5],[97.6,37.2]];
-const $=id=>document.getElementById(id);
-
-/* ---------- नक्शा ---------- */
-const map=new maplibregl.Map({
-  container:'map',
-  style:{version:8,sources:{
-    sat:{type:'raster',tileSize:256,maxzoom:18,attribution:'Tiles © Esri',
-      tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']},
-    street:{type:'raster',tileSize:256,maxzoom:19,attribution:'© OpenStreetMap contributors',
-      tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png']},
-    dem:{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Terrain: Mapzen/AWS',
-      tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']},
-    dem2:{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:14,
-      tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']}
-  },layers:[
-    {id:'bg',type:'background',paint:{'background-color':'#0b1220'}},
-    {id:'sat',type:'raster',source:'sat'},
-    {id:'street',type:'raster',source:'street',layout:{visibility:'none'}},
-    {id:'hill',type:'hillshade',source:'dem2',layout:{visibility:'none'},
-      paint:{'hillshade-exaggeration':.5,'hillshade-shadow-color':'#000'}}
-  ]},
-  bounds:INDIA,fitBoundsOptions:{padding:20,pitch:55,bearing:0},
-  pitch:55,maxPitch:80,minZoom:3,maxZoom:17,
-  maxBounds:[[55,-5],[110,45]],
-  attributionControl:{compact:true}
-});
-map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
-
-/* पिलर (हर शहर पर 3D बार): सिर्फ़ दृश्य के लिए, असली आँकड़ा नहीं */
-function squares(){
-  const h=.14;
-  return {type:'FeatureCollection',features:P.map(p=>({type:'Feature',properties:{h:p.w*14000},
-    geometry:{type:'Polygon',coordinates:[[[p.lng-h,p.lat-h],[p.lng+h,p.lat-h],[p.lng+h,p.lat+h],[p.lng-h,p.lat+h],[p.lng-h,p.lat-h]]]}}))};
-}
-
-map.on('load',()=>{
-  map.setTerrain({source:'dem',exaggeration:1.6});
-  map.addSource('pil',{type:'geojson',data:squares()});
-  map.addLayer({id:'pil',type:'fill-extrusion',source:'pil',paint:{
-    'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':.88,
-    'fill-extrusion-color':['interpolate',['linear'],['get','h'],14000,'#138808',70000,'#ffffff',140000,'#ff9933']}});
-  addMarkers();
-  say('नमस्ते! 🇮🇳 मैं भारत एजेंट हूँ। "लेह दिखाओ", "मेरी लोकेशन", "दिल्ली से मुंबई दूरी" या "टूर" बोलकर देखो।');
-});
-
-/* शहर के लेबल */
-function addMarkers(){
-  P.forEach(p=>{
-    const el=document.createElement('div');el.className='city';el.textContent=p.hi;
-    el.onclick=e=>{e.stopPropagation();fly(p)};
-    new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-4]}).setLngLat([p.lng,p.lat]).addTo(map);
-  });
-}
-
-/* ---------- औज़ार (tools) ---------- */
-let me=null,meMarker=null,watchId=null,touring=false,spin=null;
-const rad=x=>x*Math.PI/180;
-function km(a,b,c,d){const R=6371,dl=rad(c-a),dn=rad(d-b);
-  const x=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
-
-function stopSpin(){if(spin){cancelAnimationFrame(spin);spin=null}}
-function fly(p,z){stopSpin();map.flyTo({center:[p.lng,p.lat],zoom:z||(p.w>=5?9.5:9),pitch:65,
-  bearing:(Math.random()*50-25),speed:.8,curve:1.5,essential:true})}
-function india(){stopSpin();map.fitBounds(INDIA,{padding:20,pitch:55,bearing:0,duration:2200})}
-
-function findPlaces(t){
-  const hits=[];
-  P.forEach(p=>{let best=-1;p.al.forEach(a=>{const i=t.indexOf(a);if(i>=0&&(best<0||i<best))best=i});
-    if(best>=0)hits.push({p,i:best})});
-  return hits.sort((a,b)=>a.i-b.i).map(h=>h.p);
-}
-function byName(n){n=(n||'').toLowerCase();return P.find(p=>p.en.toLowerCase()===n||p.al.includes(n))}
-
-function gps(){
-  return new Promise(res=>{
-    if(me){map.flyTo({center:[me.lng,me.lat],zoom:14,pitch:60,essential:true});return res(me)}
-    if(!navigator.geolocation){say('इस ब्राउज़र में GPS नहीं है।');return res(null)}
-    if(!window.isSecureContext){say('GPS के लिए https:// वाली साइट चाहिए।');return res(null)}
-    say('लोकेशन ढूँढ रहा हूँ… अनुमति दे दीजिए।');
-    let first=true;
-    watchId=navigator.geolocation.watchPosition(pos=>{
-      me={lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy};
-      if(!meMarker){const el=document.createElement('div');el.className='me';
-        meMarker=new maplibregl.Marker({element:el}).setLngLat([me.lng,me.lat]).addTo(map)}
-      else meMarker.setLngLat([me.lng,me.lat]);
-      if(first){first=false;stopSpin();
-        map.flyTo({center:[me.lng,me.lat],zoom:me.acc<300?15:12,pitch:60,essential:true});
-        const out=me.lng<68||me.lng>97.6||me.lat<6||me.lat>37.2;
-        say('📍 आपकी लोकेशन: '+me.lat.toFixed(4)+', '+me.lng.toFixed(4)+' (±'+Math.round(me.acc)+' मी.)'+(out?'\nयह भारत के बाहर लगती है।':''));
-        res(me)}
-    },e=>{say({1:'लोकेशन की अनुमति नहीं मिली। सेटिंग में अनुमति दें।',2:'लोकेशन नहीं मिली, GPS/इंटरनेट जाँचें।',3:'समय ज़्यादा लग गया, दोबारा कोशिश करें।'}[e.code]||'GPS में दिक्कत।');res(null)},
-      {enableHighAccuracy:true,timeout:20000,maximumAge:3000});
-  });
-}
-
-async function nearest(){
-  const m=await gps(); if(!m) return;
-  const r=P.map(p=>({p,d:km(m.lat,m.lng,p.lat,p.lng)})).sort((a,b)=>a.d-b.d).slice(0,3);
-  say('आपके सबसे नज़दीकी शहर:\n'+r.map((x,i)=>(i+1)+'. '+x.p.hi+' — '+Math.round(x.d)+' किमी (सीधी दूरी)').join('\n'));
-}
-function distance(a,b){
-  if(!a||!b)return say('दो शहर बताइए, जैसे "दिल्ली से मुंबई दूरी"।');
-  const d=km(a.lat,a.lng,b.lat,b.lng);
-  say(a.hi+' से '+b.hi+': करीब '+Math.round(d)+' किमी (हवाई सीधी दूरी, सड़क की दूरी ज़्यादा होगी)।');
-  const bb=new maplibregl.LngLatBounds([a.lng,a.lat],[a.lng,a.lat]).extend([b.lng,b.lat]);
-  map.fitBounds(bb,{padding:80,pitch:50,duration:2000});
-}
-function layer(name){
-  const s=name==='sat';
-  map.setLayoutProperty('sat','visibility',s?'visible':'none');
-  map.setLayoutProperty('street','visibility',s?'none':'visible');
-  map.setLayoutProperty('hill','visibility',s?'none':'visible');
-  $('b-sat').classList.toggle('on',s);$('b-sat').textContent=s?'🛰 सैटेलाइट':'🗺 नक्शा';
-}
-function pitch(d){map.easeTo({pitch:d,duration:900})}
-function rotate(){stopSpin();let b=map.getBearing();
-  const step=()=>{b=(b+.25)%360;map.setBearing(b);spin=requestAnimationFrame(step)};step()}
-async function tour(){
-  if(touring)return;touring=true;$('b-tour').textContent='⏹ रोकें';
-  const order=['Delhi','Srinagar','Leh','Guwahati','Kolkata','Port Blair','Chennai','Kanyakumari','Kavaratti','Mumbai','Jaipur'];
-  say('भारत यात्रा शुरू! 🚩');
-  for(const n of order){if(!touring)break;const p=byName(n);say('✈ '+p.hi);fly(p,8.5);await new Promise(r=>setTimeout(r,5200))}
-  if(touring){india();say('यात्रा पूरी हुई। 🇮🇳')}
-  touring=false;$('b-tour').textContent='▶ टूर';
-}
-function stop(){touring=false;stopSpin();map.stop();$('b-tour').textContent='▶ टूर'}
-
-const TOOLS={
-  fly:a=>{const p=byName(a.place);p?fly(p):say('यह जगह मेरी सूची में नहीं है।')},
-  india,gps,nearest,tour,stop,rotate,
-  distance:a=>distance(byName(a.a),byName(a.b)),
-  layer:a=>layer(a.name==='street'?'street':'sat'),
-  pitch:a=>pitch(+a.deg||60)
+/* ================= 1. डेटा =================
+   प्रोटोटाइप डेटा है। असली डेटा के लिए OSM Overpass API / data.gov.in से लाएँ
+   और फ़ोन नंबर वेरिफ़ाई करें। */
+const CATS = {
+  police:    { label:'पुलिस स्टेशन',  color:'#ef4444', icon:'🚓', h:30000 },
+  gov:       { label:'सरकारी संपत्ति', color:'#f59e0b', icon:'🏛', h:30000 },
+  hospital:  { label:'अस्पताल',        color:'#22c55e', icon:'🏥', h:30000 },
+  railway:   { label:'रेलवे स्टेशन',   color:'#38bdf8', icon:'🚆', h:30000 },
+  airport:   { label:'एयरपोर्ट',       color:'#a855f7', icon:'✈', h:30000 },
+  hotel:     { label:'होटल',           color:'#ec4899', icon:'🏨', h:30000 },
+  restaurant:{ label:'रेस्टोरेंट',     color:'#eab308', icon:'🍽', h:30000 },
+  river:     { label:'नदियाँ',         color:'#3b82f6', icon:'🌊', h:0 },
+  forest:    { label:'जंगल',           color:'#16a34a', icon:'🌳', h:0 },
+  mountain:  { label:'पहाड़',          color:'#78716c', icon:'⛰', h:0 },
+  village:   { label:'गाँव',           color:'#94a3b8', icon:'🏘', h:20000 },
+  city:      { label:'शहर',            color:'#f472b6', icon:'🏙', h:90000 }
 };
 
-/* ---------- एजेंट का दिमाग ---------- */
-async function handle(text){
-  const t=text.toLowerCase().trim();
-  if(AGENT_ENDPOINT){
-    try{
-      const r=await fetch(AGENT_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({message:text,context:{gps:me,places:P.map(p=>p.en)}})});
-      const d=await r.json();
-      if(d.reply)say(d.reply);
-      (d.actions||[]).forEach(a=>TOOLS[a.tool]&&TOOLS[a.tool](a));
-      return;
-    }catch(e){say('सर्वर से जवाब नहीं आया, ऑफ़लाइन मोड में कोशिश करता हूँ।')}
+const DATA = [
+  { cat:'police', name:'दिल्ली पुलिस स्टेशन - कनॉट प्लेस', lat:28.6315, lng:77.2167, pincode:'110001', phone:'011-23340000', address:'कनॉट प्लेस, नई दिल्ली' },
+  { cat:'police', name:'मुंबई पुलिस - कोलाबा', lat:18.9067, lng:72.8147, pincode:'400005', phone:'022-22850000', address:'कोलाबा, मुंबई' },
+  { cat:'police', name:'बेंगलुरु पुलिस - एमजी रोड', lat:12.9716, lng:77.5946, pincode:'560001', phone:'080-22942222', address:'एमजी रोड, बेंगलुरु' },
+
+  { cat:'gov', name:'भारत सरकार सचिवालय', lat:28.6143, lng:77.2089, pincode:'110001', phone:'011-23017965', address:'नई दिल्ली' },
+  { cat:'gov', name:'जिला कलेक्टर कार्यालय', lat:19.0760, lng:72.8777, pincode:'400001', phone:'022-22662222', address:'मुंबई' },
+
+  { cat:'hospital', name:'AIIMS दिल्ली', lat:28.5672, lng:77.2100, pincode:'110029', phone:'011-26588500', address:'अंसारी नगर, नई दिल्ली' },
+  { cat:'hospital', name:'अपोलो अस्पताल मुंबई', lat:19.1050, lng:72.8390, pincode:'400053', phone:'022-26304050', address:'अंधेरी, मुंबई' },
+
+  { cat:'railway', name:'नई दिल्ली रेलवे स्टेशन', lat:28.6430, lng:77.2197, pincode:'110006', phone:'139', address:'नई दिल्ली' },
+  { cat:'railway', name:'छत्रपति शिवाजी महाराज टर्मिनस', lat:18.9398, lng:72.8355, pincode:'400001', phone:'139', address:'मुंबई' },
+
+  { cat:'airport', name:'इंदिरा गांधी अंतर्राष्ट्रीय एयरपोर्ट', lat:28.5562, lng:77.1000, pincode:'110037', phone:'0124-4797300', address:'नई दिल्ली' },
+  { cat:'airport', name:'छत्रपति शिवाजी महाराज एयरपोर्ट', lat:19.0896, lng:72.8656, pincode:'400099', phone:'022-66851010', address:'मुंबई' },
+
+  { cat:'hotel', name:'होटल ताज पैलेस', lat:28.6150, lng:77.2010, pincode:'110001', phone:'011-23026162', address:'नई दिल्ली' },
+  { cat:'hotel', name:'द गेटवे होटल मुंबई', lat:18.9220, lng:72.8347, pincode:'400005', phone:'022-66653333', address:'कोलाबा, मुंबई' },
+
+  { cat:'restaurant', name:'करीम रेस्टोरेंट दिल्ली', lat:28.6500, lng:77.2300, pincode:'110006', phone:'011-23264981', address:'जामा मस्जिद, दिल्ली' },
+  { cat:'restaurant', name:'लीपिंग वाटर मुंबई', lat:18.9200, lng:72.8300, pincode:'400001', phone:'022-22020011', address:'कालाघोड़ा, मुंबई' },
+
+  { cat:'river', name:'गंगा नदी (वाराणसी)', lat:25.3176, lng:82.9739 },
+  { cat:'river', name:'यमुना नदी (दिल्ली)', lat:28.6500, lng:77.2400 },
+  { cat:'river', name:'गोदावरी नदी', lat:19.2000, lng:77.5000 },
+
+  { cat:'forest', name:'जिम कॉर्बेट नेशनल पार्क', lat:29.5300, lng:78.7740 },
+  { cat:'forest', name:'काज़ीरंगा नेशनल पार्क', lat:26.5800, lng:93.1700 },
+  { cat:'forest', name:'सुंदरबन', lat:21.9497, lng:89.1833 },
+
+  { cat:'mountain', name:'हिमालय (कंचनजंगा)', lat:27.7025, lng:88.1475 },
+  { cat:'mountain', name:'पश्चिमी घाट', lat:13.0, lng:75.0 },
+  { cat:'mountain', name:'अरावली पहाड़ियाँ', lat:27.6, lng:76.5 },
+
+  { cat:'village', name:'गाँव - रामपुर (उ.प्र.)', lat:26.8, lng:80.9, pincode:'226001' },
+  { cat:'village', name:'गाँव - बड़गाँव (महा.)', lat:20.1, lng:75.5, pincode:'431001' },
+
+  { cat:'city', name:'नई दिल्ली', lat:28.6139, lng:77.2090, pincode:'110001', alias:['दिल्ली','delhi'] },
+  { cat:'city', name:'मुंबई', lat:19.0760, lng:72.8777, pincode:'400001', alias:['मुंबई','mumbai'] },
+  { cat:'city', name:'बेंगलुरु', lat:12.9716, lng:77.5946, pincode:'560001', alias:['बेंगलुरु','बैंगलोर','bangalore','bengaluru'] },
+  { cat:'city', name:'चेन्नई', lat:13.0827, lng:80.2707, pincode:'600001', alias:['चेन्नई','chennai'] },
+  { cat:'city', name:'कोलकाता', lat:22.5726, lng:88.3639, pincode:'700001', alias:['कोलकाता','kolkata'] }
+];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const telHref = p => 'tel:' + String(p).replace(/[^\d+]/g, '');
+
+/* ================= 2. 3D मैप ================= */
+const map = new maplibregl.Map({
+  container: 'map',
+  center: [78.6569, 22.9734],
+  zoom: 4.6,
+  pitch: 55,
+  bearing: -10,
+  maxPitch: 80,
+  style: {
+    version: 8,
+    sources: {
+      sat: { type:'raster', tileSize:256, maxzoom:19,
+        tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+        attribution:'Imagery © Esri' },
+      osm: { type:'raster', tileSize:256, maxzoom:19,
+        tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+        attribution:'© OpenStreetMap contributors' },
+      dem: { type:'raster-dem', encoding:'terrarium', tileSize:256, maxzoom:15,
+        tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+        attribution:'Terrain: Mapzen/AWS' }
+    },
+    layers: [
+      { id:'osm', type:'raster', source:'osm', layout:{ visibility:'none' } },
+      { id:'sat', type:'raster', source:'sat' }
+    ]
   }
-  const has=(...w)=>w.some(x=>t.includes(x));
-  const places=findPlaces(t);
-  if(has('stop','रुको','रोक','बंद'))return stop(),say('रोक दिया। ✋');
-  if(has('tour','टूर','यात्रा','घुमा','ghumao','yatra'))return tour();
-  if(has('nazdik','नज़दीक','नजदीक','nearest','nearby','paas','पास'))return nearest();
-  if(has('distance','doori','दूरी','kitni door','कितनी दूर'))return distance(places[0],places[1]);
-  if(has('meri location','मेरी लोकेशन','gps','where am i','main kahan','मैं कहाँ','mera location'))return gps();
-  if(has('satellite','सैटेलाइट'))return layer('sat'),say('सैटेलाइट व्यू चालू।');
-  if(has('street','नक्शा','road','सड़क'))return layer('street'),say('नक्शा व्यू चालू।');
-  if(has('flat','2d','सपाट'))return pitch(0),say('फ़्लैट व्यू।');
-  if(has('3d','tilt','झुका'))return pitch(70),say('3D व्यू।');
-  if(has('rotate','घूम','ghum','spin'))return rotate(),say('नक्शा घूम रहा है। रोकने के लिए "रुको" लिखें।');
-  if(has('poora','पूरा','full india','reset','sab','bharat','भारत','india'))if(!places.length)return india(),say('पूरा भारत। 🇮🇳');
-  if(places.length){const p=places[0];fly(p);return say(p.hi+' ('+p.en+') पर चल रहे हैं। ✈')}
-  say('यह मुझे समझ नहीं आया। ये आज़माइए:\n• लेह दिखाओ\n• मेरे नज़दीकी शहर\n• दिल्ली से मुंबई दूरी\n• टूर\n• सैटेलाइट / नक्शा');
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch:true }), 'bottom-right');
+
+/* 3D पिलर: हर लोकेशन पर एक छोटा extruded वर्ग */
+function square(lng, lat, d) {
+  return [[[lng-d,lat-d],[lng+d,lat-d],[lng+d,lat+d],[lng-d,lat+d],[lng-d,lat-d]]];
+}
+function pillarData() {
+  const on = activeCats();
+  return {
+    type:'FeatureCollection',
+    features: DATA.filter(d => on.has(d.cat) && CATS[d.cat].h > 0).map(d => ({
+      type:'Feature',
+      properties:{ color: CATS[d.cat].color, h: CATS[d.cat].h },
+      geometry:{ type:'Polygon', coordinates: square(d.lng, d.lat, d.cat === 'city' ? 0.12 : 0.05) }
+    }))
+  };
 }
 
-/* ---------- UI ---------- */
-function say(t,u){const d=document.createElement('div');d.className='m '+(u?'u':'a');d.textContent=t;
-  $('log').appendChild(d);$('log').scrollTop=1e9}
-$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('q').value.trim();if(!v)return;
-  $('q').value='';say(v,1);handle(v)});
-['लेह दिखाओ','मेरे नज़दीकी शहर','दिल्ली से मुंबई दूरी','अंडमान','टूर','घुमाओ'].forEach(c=>{
-  const b=document.createElement('button');b.type='button';b.textContent=c;
-  b.onclick=()=>{say(c,1);handle(c)};$('chips').appendChild(b)});
-$('agent-h').onclick=()=>{$('agent').classList.toggle('min');$('chev').textContent=$('agent').classList.contains('min')?'▴':'▾'};
-$('gps').onclick=()=>gps();
-$('b-india').onclick=india;
-$('b-sat').onclick=()=>layer($('b-sat').classList.contains('on')?'street':'sat');
-$('b-pil').onclick=e=>{const on=e.currentTarget.classList.toggle('on');
-  map.setLayoutProperty('pil','visibility',on?'visible':'none')};
-$('b-tour').onclick=()=>touring?stop():tour();
-map.on('dragstart',stopSpin);
+map.on('load', () => {
+  map.setTerrain({ source:'dem', exaggeration:1.6 });
+  map.addSource('pillars', { type:'geojson', data: pillarData() });
+  map.addLayer({
+    id:'pillars', type:'fill-extrusion', source:'pillars',
+    paint:{ 'fill-extrusion-color':['get','color'], 'fill-extrusion-height':['get','h'], 'fill-extrusion-opacity':0.85 }
+  });
+});
+
+/* ================= 3. मार्कर + पॉपअप ================= */
+const markers = []; // { m, el, item }
+
+function popupHtml(item) {
+  let h = `<div class="popup"><b>${esc(item.name)}</b><br>`;
+  if (item.address) h += `📍 ${esc(item.address)}<br>`;
+  if (item.pincode) h += `📮 पिन कोड: <b>${esc(item.pincode)}</b><br>`;
+  if (item.phone)   h += `📞 <a href="${telHref(item.phone)}">${esc(item.phone)}</a><br>`;
+  if (item.cat === 'police') {
+    h += `<hr>🚨 <b>आपातकालीन सहायता:</b> <a href="tel:112">112 पर कॉल करें</a><br>
+          <small>⚠️ यह मैप केवल संदर्भ के लिए है। पुलिस पहुंचने का समय गारंटी नहीं।</small>`;
+  }
+  return h + '</div>';
+}
+
+DATA.forEach(item => {
+  const c = CATS[item.cat];
+  const el = document.createElement('div');
+  el.className = 'pin';
+  el.style.background = c.color;
+  el.innerHTML = `<span>${c.icon}</span>`;
+  const m = new maplibregl.Marker({ element: el, anchor:'bottom' })
+    .setLngLat([item.lng, item.lat])
+    .setPopup(new maplibregl.Popup({ offset: 26, maxWidth:'280px' }).setHTML(popupHtml(item)))
+    .addTo(map);
+  markers.push({ m, el, item });
+});
+
+/* ================= 4. फ़िल्टर ================= */
+const filterList = document.getElementById('filterList');
+Object.entries(CATS).forEach(([k, c]) => {
+  const l = document.createElement('label');
+  l.innerHTML = `<input type="checkbox" data-cat="${k}" checked><span class="dot" style="background:${c.color}"></span>${c.label}`;
+  filterList.appendChild(l);
+});
+const activeCats = () => new Set([...filterList.querySelectorAll('input:checked')].map(i => i.dataset.cat));
+
+filterList.addEventListener('change', () => {
+  const on = activeCats();
+  markers.forEach(o => { o.el.style.display = on.has(o.item.cat) ? '' : 'none'; });
+  if (map.getSource('pillars')) map.getSource('pillars').setData(pillarData());
+});
+document.getElementById('filtersHead').onclick = () => {
+  const f = document.getElementById('filters');
+  f.classList.toggle('closed');
+  document.getElementById('filtersArrow').textContent = f.classList.contains('closed') ? '▸' : '▾';
+};
+document.getElementById('aiHead').onclick = () => {
+  const p = document.getElementById('aiPanel');
+  p.classList.toggle('closed');
+  document.getElementById('aiArrow').textContent = p.classList.contains('closed') ? '▸' : '▾';
+};
+
+/* ================= 5. टॉप-बार बटन ================= */
+const satBtn = document.getElementById('satBtn');
+satBtn.onclick = () => {
+  const sat = satBtn.classList.toggle('on');
+  map.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none');
+  map.setLayoutProperty('osm', 'visibility', sat ? 'none' : 'visible');
+  satBtn.textContent = sat ? '🛰 सैटेलाइट' : '🗺 सड़क नक्शा';
+};
+const pillarBtn = document.getElementById('pillarBtn');
+pillarBtn.onclick = () => {
+  const on = pillarBtn.classList.toggle('on');
+  map.setLayoutProperty('pillars', 'visibility', on ? 'visible' : 'none');
+};
+const terrainBtn = document.getElementById('terrainBtn');
+terrainBtn.onclick = () => {
+  const on = terrainBtn.classList.toggle('on');
+  map.setTerrain(on ? { source:'dem', exaggeration:1.6 } : null);
+  map.easeTo({ pitch: on ? 55 : 0, duration: 800 });
+};
+
+/* ================= 6. GPS (एक ही बार) ================= */
+let userLat = 28.6139, userLng = 77.2090, gpsReady = false, userMarker = null;
+
+function getGPS(fly = true) {
+  if (!navigator.geolocation) { say('⚠️ आपका ब्राउज़र GPS सपोर्ट नहीं करता।'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLat = pos.coords.latitude; userLng = pos.coords.longitude; gpsReady = true;
+    if (!userMarker) {
+      const dot = document.createElement('div');
+      dot.style.cssText = 'width:16px;height:16px;border-radius:50%;background:#22c55e;border:3px solid #fff;box-shadow:0 0 0 6px rgba(34,197,94,.3)';
+      userMarker = new maplibregl.Marker({ element: dot })
+        .setPopup(new maplibregl.Popup({ offset: 14 }).setHTML('<div class="popup">📍 आप यहाँ हैं</div>'))
+        .addTo(map);
+    }
+    userMarker.setLngLat([userLng, userLat]);
+    if (fly) map.flyTo({ center:[userLng, userLat], zoom: 10, pitch: 55, duration: 1800 });
+  }, () => say('⚠️ GPS की अनुमति नहीं मिली। डिफ़ॉल्ट लोकेशन: दिल्ली।'), { enableHighAccuracy: true, timeout: 10000 });
+}
+document.getElementById('gpsBtn').onclick = () => getGPS(true);
+getGPS(false);
+
+/* ================= 7. नज़दीकी खोज ================= */
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371, r = Math.PI / 180;
+  const dLat = (lat2 - lat1) * r, dLng = (lng2 - lng1) * r;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*r) * Math.cos(lat2*r) * Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function findNearby(lat, lng, cat, limit = 5) {
+  return DATA.filter(d => d.cat === cat)
+    .map(d => ({ ...d, dist: haversine(lat, lng, d.lat, d.lng) }))
+    .sort((a, b) => a.dist - b.dist).slice(0, limit);
+}
+
+/* ================= 8. AI एजेंट ================= */
+const aiReply = document.getElementById('aiReply');
+const aiInput = document.getElementById('aiInput');
+const say = html => { aiReply.innerHTML = `<div class="item">${html}</div>`; };
+
+// weight 2 = सीधा शब्द, 1 = कमज़ोर संकेत (जैसे "मदद")
+const INTENTS = [
+  { cat:'police',     keys:[['पुलिस',2],['police',2],['थाना',2],['खो गया',1],['lost',1],['मदद',1],['help',1]] },
+  { cat:'hospital',   keys:[['अस्पताल',2],['hospital',2],['डॉक्टर',2],['doctor',2]] },
+  { cat:'gov',        keys:[['सरकारी',2],['government',2],['govt',2]] },
+  { cat:'railway',    keys:[['रेलवे',2],['railway',2],['ट्रेन',2],['train',2],['स्टेशन',1]] },
+  { cat:'airport',    keys:[['एयरपोर्ट',2],['airport',2],['फ्लाइट',2],['flight',2]] },
+  { cat:'hotel',      keys:[['होटल',2],['hotel',2],['ठहरना',2]] },
+  { cat:'restaurant', keys:[['रेस्टोरेंट',2],['restaurant',2],['खाना',2],['food',2]] },
+  { cat:'river',      keys:[['नदी',2],['river',2]] },
+  { cat:'forest',     keys:[['जंगल',2],['forest',2],['पार्क',1]] },
+  { cat:'mountain',   keys:[['पहाड़',2],['mountain',2]] },
+  { cat:'village',    keys:[['गाँव',2],['गांव',2],['village',2]] },
+  { cat:'city',       keys:[['शहर',2],['city',2]] }
+];
+
+function detectIntent(text) {
+  const t = text.toLowerCase();
+  let best = null, bestScore = 0;
+  INTENTS.forEach(it => {
+    const s = it.keys.reduce((n, [k, w]) => n + (t.includes(k) ? w : 0), 0);
+    if (s > bestScore) { best = it.cat; bestScore = s; }
+  });
+  return best;
+}
+
+// टेक्स्ट में शहर का नाम हो तो उसी शहर से खोजें
+function detectCity(text) {
+  const t = text.toLowerCase();
+  return DATA.find(d => d.cat === 'city' && d.alias.some(a => t.includes(a)));
+}
+
+function showNearby(cat, text) {
+  const city = detectCity(text);
+  const from = city ? { lat: city.lat, lng: city.lng, label: city.name } : { lat: userLat, lng: userLng, label: gpsReady ? 'आपकी लोकेशन' : 'दिल्ली (GPS बंद)' };
+  const results = findNearby(from.lat, from.lng, cat);
+  const c = CATS[cat];
+
+  // चुनी गई श्रेणी छिपी हो तो चालू कर दें
+  const cb = filterList.querySelector(`input[data-cat="${cat}"]`);
+  if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+
+  aiReply.innerHTML = `<div style="color:#9ecbff">🤖 ${esc(from.label)} के पास <b>${c.label}</b>:</div>`;
+  if (!results.length) {
+    aiReply.innerHTML += `<div class="item">कोई डेटा नहीं मिला। आपातकाल में <a href="tel:112">112</a> पर कॉल करें।</div>`;
+    return;
+  }
+  results.forEach(r => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `${c.icon} <b>${esc(r.name)}</b> — ${r.dist.toFixed(1)} km`
+      + (r.phone ? `<br>📞 <a href="${telHref(r.phone)}">${esc(r.phone)}</a>` : '')
+      + (r.pincode ? ` | 📮 ${esc(r.pincode)}` : '');
+    el.onclick = () => {
+      map.flyTo({ center:[r.lng, r.lat], zoom: 14, pitch: 60, bearing: 20, duration: 1800 });
+      const o = markers.find(o => o.item === DATA.find(d => d.name === r.name));
+      if (o) setTimeout(() => { if (!o.m.getPopup().isOpen()) o.m.togglePopup(); }, 1900);
+    };
+    aiReply.appendChild(el);
+  });
+  // पहला नतीजा नक्शे पर दिखाएँ
+  map.flyTo({ center:[results[0].lng, results[0].lat], zoom: 11, pitch: 55, duration: 1800 });
+}
+
+function handleAI() {
+  const text = aiInput.value.trim();
+  if (!text) return;
+  const cat = detectIntent(text);
+  if (cat) showNearby(cat, text);
+  else {
+    const city = detectCity(text);
+    if (city) {
+      map.flyTo({ center:[city.lng, city.lat], zoom: 10, pitch: 60, duration: 2000 });
+      say(`🤖 ${esc(city.name)} दिखा रहा हूँ। आप पूछ सकते हैं: "${esc(city.name)} में अस्पताल"।`);
+    } else {
+      say('🤖 माफ़ कीजिए, समझ नहीं पाया। पूछें: "नज़दीकी पुलिस स्टेशन", "मुंबई में होटल", "अस्पताल"। आपातकाल में <a href="tel:112">112</a> पर कॉल करें।');
+    }
+  }
+  aiInput.value = '';
+}
+document.getElementById('sendBtn').onclick = handleAI;
+aiInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleAI(); });
+
+/* ================= 9. वॉइस इनपुट ================= */
+const micBtn = document.getElementById('micBtn');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const rec = new SR();
+  rec.lang = 'hi-IN'; rec.interimResults = false; rec.maxAlternatives = 1;
+  micBtn.onclick = () => {
+    try { rec.start(); micBtn.classList.add('listening'); }
+    catch (e) { rec.stop(); micBtn.classList.remove('listening'); }
+  };
+  rec.onresult = e => { aiInput.value = e.results[0][0].transcript; handleAI(); };
+  rec.onend = rec.onerror = () => micBtn.classList.remove('listening');
+} else {
+  micBtn.onclick = () => say('⚠️ आपका ब्राउज़र वॉइस इनपुट सपोर्ट नहीं करता। कृपया Chrome आज़माएँ।');
+}
+
+/* ================= 10. "मैं खो गया हूँ" ================= */
+document.getElementById('lostBtn').onclick = () => {
+  if (!gpsReady) getGPS(false);
+  showNearby('police', '');
+  // आपातकालीन नंबर हमेशा ऊपर
+  aiReply.insertAdjacentHTML('afterbegin', '<div class="item" style="border-left-color:#ef4444">🚨 तुरंत मदद के लिए <a href="tel:112">112</a> पर कॉल करें।</div>');
+};
+
+/* ================= 11. टूर ================= */
+let touring = false;
+const tourBtn = document.getElementById('tourBtn');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function runTour() {
+  const stops = DATA.filter(d => d.cat === 'city');
+  touring = true; tourBtn.textContent = '⏹ रोकें'; tourBtn.classList.add('on');
+  for (const s of stops) {
+    if (!touring) break;
+    map.flyTo({ center:[s.lng, s.lat], zoom: 10.5, pitch: 65, bearing: Math.random() * 120 - 60, duration: 4500 });
+    say(`🤖 टूर: <b>${esc(s.name)}</b>`);
+    await sleep(6500);
+  }
+  stopTour();
+}
+function stopTour() {
+  touring = false; tourBtn.textContent = '▶ टूर'; tourBtn.classList.remove('on');
+  map.flyTo({ center:[78.6569, 22.9734], zoom: 4.6, pitch: 55, bearing: -10, duration: 2500 });
+}
+tourBtn.onclick = () => touring ? stopTour() : runTour();
 </script>
 </body>
 </html>
