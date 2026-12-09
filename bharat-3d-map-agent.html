@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>भारत 3D नक्शा + AI एजेंट | IndieFincorp</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css">
+<style>
+  :root{--bg:#0e1116;--card:#151a22ee;--fg:#f2f4f8;--mut:#9aa4b2;--acc:#ff9933;--acc2:#138808;--bd:#ffffff22}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);
+    font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}
+  #map{position:absolute;inset:0}
+  .top{position:absolute;z-index:5;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0;
+    display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+  .top button{pointer-events:auto;min-height:42px;padding:0 13px;border-radius:12px;border:1px solid var(--bd);
+    background:var(--card);color:var(--fg);font-size:14px;backdrop-filter:blur(8px)}
+  .top .gps{background:var(--acc);color:#111;border-color:transparent;font-weight:600}
+  .top button.on{outline:2px solid var(--acc)}
+  .city{background:#151a22d9;color:#fff;border:1px solid var(--bd);border-radius:8px;padding:2px 7px;font-size:12px;
+    white-space:nowrap;cursor:pointer;backdrop-filter:blur(4px)}
+  .me{width:18px;height:18px;border-radius:50%;background:#2d7dff;border:3px solid #fff;box-shadow:0 0 0 0 #2d7dffaa;
+    animation:p 1.8s infinite}
+  @keyframes p{70%{box-shadow:0 0 0 18px #2d7dff00}100%{box-shadow:0 0 0 0 #2d7dff00}}
+  /* AI agent sheet */
+  #agent{position:absolute;z-index:6;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+    max-width:560px;background:var(--card);border:1px solid var(--bd);border-radius:16px;backdrop-filter:blur(10px);
+    display:flex;flex-direction:column;max-height:52vh}
+  #agent header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;font-weight:600;cursor:pointer}
+  #agent header small{color:var(--mut);font-weight:400}
+  #log{overflow:auto;padding:0 12px;display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+  .m{padding:8px 11px;border-radius:12px;font-size:14.5px;line-height:1.4;max-width:88%;white-space:pre-wrap}
+  .m.u{align-self:flex-end;background:#2d7dff;color:#fff}
+  .m.a{align-self:flex-start;background:#ffffff14}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 2px}
+  .chips button{flex:none;border:1px solid var(--bd);background:transparent;color:var(--fg);border-radius:999px;
+    padding:6px 11px;font-size:13px}
+  form{display:flex;gap:6px;padding:8px 12px 12px}
+  input{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--bd);background:#0003;color:var(--fg);padding:0 12px;font-size:16px}
+  form button{min-height:42px;padding:0 14px;border-radius:12px;border:0;background:var(--acc2);color:#fff;font-size:15px}
+  #agent.min #log,#agent.min .chips,#agent.min form{display:none}
+  .maplibregl-ctrl-top-right{margin-top:56px}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="top">
+  <button id="gps" class="gps" type="button">📍 GPS</button>
+  <button id="b-india" type="button">🇮🇳 पूरा भारत</button>
+  <button id="b-sat" class="on" type="button">🛰 सैटेलाइट</button>
+  <button id="b-pil" class="on" type="button">🏙 3D पिलर</button>
+  <button id="b-tour" type="button">▶ टूर</button>
+</div>
+
+<section id="agent" aria-label="AI एजेंट">
+  <header id="agent-h"><span>🤖 भारत एजेंट <small>(बोलो या लिखो)</small></span><span id="chev">▾</span></header>
+  <div id="log" aria-live="polite"></div>
+  <div class="chips" id="chips"></div>
+  <form id="f"><input id="q" autocomplete="off" placeholder="जैसे: लेह दिखाओ, मेरे नज़दीकी शहर…"><button>भेजें</button></form>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script>
+<script>
+/* =====================================================================
+   असली AI (LLM) जोड़ना हो तो अपने सर्वर का URL यहाँ डालें, जैसे:
+   const AGENT_ENDPOINT = 'https://your-worker.example.workers.dev/agent';
+   (API key कभी इस पेज में न रखें। Key सिर्फ़ आपके सर्वर पर रहे।)
+   सर्वर इस JSON में जवाब दे:
+   { "reply": "लेह लद्दाख की राजधानी है", "actions": [ {"tool":"fly","place":"Leh"} ] }
+   tools: fly(place) | india | gps | nearest | distance(a,b) | layer(sat|street) | pitch(deg) | rotate | tour | stop
+   खाली छोड़ेंगे तो नीचे वाला ऑफ़लाइन नियम-आधारित एजेंट चलेगा।
+   ===================================================================== */
+const AGENT_ENDPOINT = '';
+
+/* ---------- शहर: [English, हिंदी, lat, lng, वज़न(पिलर ऊँचाई), उपनाम…] ---------- */
+const P = [
+ ['Delhi','दिल्ली',28.6139,77.2090,10,'dilli','delhi','दिल्ली','new delhi'],
+ ['Mumbai','मुंबई',19.0760,72.8777,10,'mumbai','bombay','मुंबई'],
+ ['Kolkata','कोलकाता',22.5726,88.3639,8,'kolkata','calcutta','कोलकाता'],
+ ['Chennai','चेन्नई',13.0827,80.2707,8,'chennai','madras','चेन्नई'],
+ ['Bengaluru','बेंगलुरु',12.9716,77.5946,9,'bengaluru','bangalore','बेंगलुरु','बैंगलोर'],
+ ['Hyderabad','हैदराबाद',17.3850,78.4867,8,'hyderabad','हैदराबाद'],
+ ['Ahmedabad','अहमदाबाद',23.0225,72.5714,6,'ahmedabad','अहमदाबाद'],
+ ['Pune','पुणे',18.5204,73.8567,5,'pune','पुणे'],
+ ['Jaipur','जयपुर',26.9124,75.7873,5,'jaipur','जयपुर'],
+ ['Lucknow','लखनऊ',26.8467,80.9462,5,'lucknow','लखनऊ'],
+ ['Varanasi','वाराणसी',25.3176,82.9739,3,'varanasi','banaras','kashi','वाराणसी','बनारस'],
+ ['Amritsar','अमृतसर',31.6340,74.8723,3,'amritsar','अमृतसर'],
+ ['Chandigarh','चंडीगढ़',30.7333,76.7794,3,'chandigarh','चंडीगढ़'],
+ ['Shimla','शिमला',31.1048,77.1734,2,'shimla','शिमला'],
+ ['Dehradun','देहरादून',30.3165,78.0322,2,'dehradun','देहरादून'],
+ ['Srinagar','श्रीनगर',34.0837,74.7973,3,'srinagar','श्रीनगर','kashmir','कश्मीर'],
+ ['Leh','लेह',34.1526,77.5771,2,'leh','लेह','ladakh','लद्दाख'],
+ ['Bhopal','भोपाल',23.2599,77.4126,3,'bhopal','भोपाल'],
+ ['Raipur','रायपुर',21.2514,81.6296,2,'raipur','रायपुर'],
+ ['Patna','पटना',25.5941,85.1376,4,'patna','पटना'],
+ ['Ranchi','रांची',23.3441,85.3096,2,'ranchi','रांची'],
+ ['Bhubaneswar','भुवनेश्वर',20.2961,85.8245,3,'bhubaneswar','भुवनेश्वर'],
+ ['Guwahati','गुवाहाटी',26.1445,91.7362,3,'guwahati','गुवाहाटी'],
+ ['Gangtok','गंगटोक',27.3389,88.6065,1,'gangtok','गंगटोक','sikkim','सिक्किम'],
+ ['Itanagar','ईटानगर',27.0844,93.6053,1,'itanagar','ईटानगर','arunachal','अरुणाचल'],
+ ['Imphal','इंफाल',24.8170,93.9368,1,'imphal','इंफाल','manipur','मणिपुर'],
+ ['Shillong','शिलांग',25.5788,91.8933,1,'shillong','शिलांग','meghalaya','मेघालय'],
+ ['Panaji','पणजी',15.4909,73.8278,2,'panaji','goa','पणजी','गोवा'],
+ ['Thiruvananthapuram','तिरुवनंतपुरम',8.5241,76.9366,3,'thiruvananthapuram','trivandrum','तिरुवनंतपुरम','kerala','केरल'],
+ ['Kanyakumari','कन्याकुमारी',8.0883,77.5385,1,'kanyakumari','कन्याकुमारी'],
+ ['Port Blair','पोर्ट ब्लेयर',11.6234,92.7265,1,'port blair','andaman','अंडमान','पोर्ट ब्लेयर'],
+ ['Kavaratti','कवरत्ती',10.5667,72.6417,1,'kavaratti','lakshadweep','लक्षद्वीप','कवरत्ती']
+].map(a=>({en:a[0],hi:a[1],lat:a[2],lng:a[3],w:a[4],al:a.slice(5)}));
+
+const INDIA=[[68.0,6.5],[97.6,37.2]];
+const $=id=>document.getElementById(id);
+
+/* ---------- नक्शा ---------- */
+const map=new maplibregl.Map({
+  container:'map',
+  style:{version:8,sources:{
+    sat:{type:'raster',tileSize:256,maxzoom:18,attribution:'Tiles © Esri',
+      tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}']},
+    street:{type:'raster',tileSize:256,maxzoom:19,attribution:'© OpenStreetMap contributors',
+      tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png']},
+    dem:{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Terrain: Mapzen/AWS',
+      tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']},
+    dem2:{type:'raster-dem',encoding:'terrarium',tileSize:256,maxzoom:14,
+      tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png']}
+  },layers:[
+    {id:'bg',type:'background',paint:{'background-color':'#0b1220'}},
+    {id:'sat',type:'raster',source:'sat'},
+    {id:'street',type:'raster',source:'street',layout:{visibility:'none'}},
+    {id:'hill',type:'hillshade',source:'dem2',layout:{visibility:'none'},
+      paint:{'hillshade-exaggeration':.5,'hillshade-shadow-color':'#000'}}
+  ]},
+  bounds:INDIA,fitBoundsOptions:{padding:20,pitch:55,bearing:0},
+  pitch:55,maxPitch:80,minZoom:3,maxZoom:17,
+  maxBounds:[[55,-5],[110,45]],
+  attributionControl:{compact:true}
+});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');
+
+/* पिलर (हर शहर पर 3D बार): सिर्फ़ दृश्य के लिए, असली आँकड़ा नहीं */
+function squares(){
+  const h=.14;
+  return {type:'FeatureCollection',features:P.map(p=>({type:'Feature',properties:{h:p.w*14000},
+    geometry:{type:'Polygon',coordinates:[[[p.lng-h,p.lat-h],[p.lng+h,p.lat-h],[p.lng+h,p.lat+h],[p.lng-h,p.lat+h],[p.lng-h,p.lat-h]]]}}))};
+}
+
+map.on('load',()=>{
+  map.setTerrain({source:'dem',exaggeration:1.6});
+  map.addSource('pil',{type:'geojson',data:squares()});
+  map.addLayer({id:'pil',type:'fill-extrusion',source:'pil',paint:{
+    'fill-extrusion-height':['get','h'],'fill-extrusion-base':0,'fill-extrusion-opacity':.88,
+    'fill-extrusion-color':['interpolate',['linear'],['get','h'],14000,'#138808',70000,'#ffffff',140000,'#ff9933']}});
+  addMarkers();
+  say('नमस्ते! 🇮🇳 मैं भारत एजेंट हूँ। "लेह दिखाओ", "मेरी लोकेशन", "दिल्ली से मुंबई दूरी" या "टूर" बोलकर देखो।');
+});
+
+/* शहर के लेबल */
+function addMarkers(){
+  P.forEach(p=>{
+    const el=document.createElement('div');el.className='city';el.textContent=p.hi;
+    el.onclick=e=>{e.stopPropagation();fly(p)};
+    new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-4]}).setLngLat([p.lng,p.lat]).addTo(map);
+  });
+}
+
+/* ---------- औज़ार (tools) ---------- */
+let me=null,meMarker=null,watchId=null,touring=false,spin=null;
+const rad=x=>x*Math.PI/180;
+function km(a,b,c,d){const R=6371,dl=rad(c-a),dn=rad(d-b);
+  const x=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+
+function stopSpin(){if(spin){cancelAnimationFrame(spin);spin=null}}
+function fly(p,z){stopSpin();map.flyTo({center:[p.lng,p.lat],zoom:z||(p.w>=5?9.5:9),pitch:65,
+  bearing:(Math.random()*50-25),speed:.8,curve:1.5,essential:true})}
+function india(){stopSpin();map.fitBounds(INDIA,{padding:20,pitch:55,bearing:0,duration:2200})}
+
+function findPlaces(t){
+  const hits=[];
+  P.forEach(p=>{let best=-1;p.al.forEach(a=>{const i=t.indexOf(a);if(i>=0&&(best<0||i<best))best=i});
+    if(best>=0)hits.push({p,i:best})});
+  return hits.sort((a,b)=>a.i-b.i).map(h=>h.p);
+}
+function byName(n){n=(n||'').toLowerCase();return P.find(p=>p.en.toLowerCase()===n||p.al.includes(n))}
+
+function gps(){
+  return new Promise(res=>{
+    if(me){map.flyTo({center:[me.lng,me.lat],zoom:14,pitch:60,essential:true});return res(me)}
+    if(!navigator.geolocation){say('इस ब्राउज़र में GPS नहीं है।');return res(null)}
+    if(!window.isSecureContext){say('GPS के लिए https:// वाली साइट चाहिए।');return res(null)}
+    say('लोकेशन ढूँढ रहा हूँ… अनुमति दे दीजिए।');
+    let first=true;
+    watchId=navigator.geolocation.watchPosition(pos=>{
+      me={lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy};
+      if(!meMarker){const el=document.createElement('div');el.className='me';
+        meMarker=new maplibregl.Marker({element:el}).setLngLat([me.lng,me.lat]).addTo(map)}
+      else meMarker.setLngLat([me.lng,me.lat]);
+      if(first){first=false;stopSpin();
+        map.flyTo({center:[me.lng,me.lat],zoom:me.acc<300?15:12,pitch:60,essential:true});
+        const out=me.lng<68||me.lng>97.6||me.lat<6||me.lat>37.2;
+        say('📍 आपकी लोकेशन: '+me.lat.toFixed(4)+', '+me.lng.toFixed(4)+' (±'+Math.round(me.acc)+' मी.)'+(out?'\nयह भारत के बाहर लगती है।':''));
+        res(me)}
+    },e=>{say({1:'लोकेशन की अनुमति नहीं मिली। सेटिंग में अनुमति दें।',2:'लोकेशन नहीं मिली, GPS/इंटरनेट जाँचें।',3:'समय ज़्यादा लग गया, दोबारा कोशिश करें।'}[e.code]||'GPS में दिक्कत।');res(null)},
+      {enableHighAccuracy:true,timeout:20000,maximumAge:3000});
+  });
+}
+
+async function nearest(){
+  const m=await gps(); if(!m) return;
+  const r=P.map(p=>({p,d:km(m.lat,m.lng,p.lat,p.lng)})).sort((a,b)=>a.d-b.d).slice(0,3);
+  say('आपके सबसे नज़दीकी शहर:\n'+r.map((x,i)=>(i+1)+'. '+x.p.hi+' — '+Math.round(x.d)+' किमी (सीधी दूरी)').join('\n'));
+}
+function distance(a,b){
+  if(!a||!b)return say('दो शहर बताइए, जैसे "दिल्ली से मुंबई दूरी"।');
+  const d=km(a.lat,a.lng,b.lat,b.lng);
+  say(a.hi+' से '+b.hi+': करीब '+Math.round(d)+' किमी (हवाई सीधी दूरी, सड़क की दूरी ज़्यादा होगी)।');
+  const bb=new maplibregl.LngLatBounds([a.lng,a.lat],[a.lng,a.lat]).extend([b.lng,b.lat]);
+  map.fitBounds(bb,{padding:80,pitch:50,duration:2000});
+}
+function layer(name){
+  const s=name==='sat';
+  map.setLayoutProperty('sat','visibility',s?'visible':'none');
+  map.setLayoutProperty('street','visibility',s?'none':'visible');
+  map.setLayoutProperty('hill','visibility',s?'none':'visible');
+  $('b-sat').classList.toggle('on',s);$('b-sat').textContent=s?'🛰 सैटेलाइट':'🗺 नक्शा';
+}
+function pitch(d){map.easeTo({pitch:d,duration:900})}
+function rotate(){stopSpin();let b=map.getBearing();
+  const step=()=>{b=(b+.25)%360;map.setBearing(b);spin=requestAnimationFrame(step)};step()}
+async function tour(){
+  if(touring)return;touring=true;$('b-tour').textContent='⏹ रोकें';
+  const order=['Delhi','Srinagar','Leh','Guwahati','Kolkata','Port Blair','Chennai','Kanyakumari','Kavaratti','Mumbai','Jaipur'];
+  say('भारत यात्रा शुरू! 🚩');
+  for(const n of order){if(!touring)break;const p=byName(n);say('✈ '+p.hi);fly(p,8.5);await new Promise(r=>setTimeout(r,5200))}
+  if(touring){india();say('यात्रा पूरी हुई। 🇮🇳')}
+  touring=false;$('b-tour').textContent='▶ टूर';
+}
+function stop(){touring=false;stopSpin();map.stop();$('b-tour').textContent='▶ टूर'}
+
+const TOOLS={
+  fly:a=>{const p=byName(a.place);p?fly(p):say('यह जगह मेरी सूची में नहीं है।')},
+  india,gps,nearest,tour,stop,rotate,
+  distance:a=>distance(byName(a.a),byName(a.b)),
+  layer:a=>layer(a.name==='street'?'street':'sat'),
+  pitch:a=>pitch(+a.deg||60)
+};
+
+/* ---------- एजेंट का दिमाग ---------- */
+async function handle(text){
+  const t=text.toLowerCase().trim();
+  if(AGENT_ENDPOINT){
+    try{
+      const r=await fetch(AGENT_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({message:text,context:{gps:me,places:P.map(p=>p.en)}})});
+      const d=await r.json();
+      if(d.reply)say(d.reply);
+      (d.actions||[]).forEach(a=>TOOLS[a.tool]&&TOOLS[a.tool](a));
+      return;
+    }catch(e){say('सर्वर से जवाब नहीं आया, ऑफ़लाइन मोड में कोशिश करता हूँ।')}
+  }
+  const has=(...w)=>w.some(x=>t.includes(x));
+  const places=findPlaces(t);
+  if(has('stop','रुको','रोक','बंद'))return stop(),say('रोक दिया। ✋');
+  if(has('tour','टूर','यात्रा','घुमा','ghumao','yatra'))return tour();
+  if(has('nazdik','नज़दीक','नजदीक','nearest','nearby','paas','पास'))return nearest();
+  if(has('distance','doori','दूरी','kitni door','कितनी दूर'))return distance(places[0],places[1]);
+  if(has('meri location','मेरी लोकेशन','gps','where am i','main kahan','मैं कहाँ','mera location'))return gps();
+  if(has('satellite','सैटेलाइट'))return layer('sat'),say('सैटेलाइट व्यू चालू।');
+  if(has('street','नक्शा','road','सड़क'))return layer('street'),say('नक्शा व्यू चालू।');
+  if(has('flat','2d','सपाट'))return pitch(0),say('फ़्लैट व्यू।');
+  if(has('3d','tilt','झुका'))return pitch(70),say('3D व्यू।');
+  if(has('rotate','घूम','ghum','spin'))return rotate(),say('नक्शा घूम रहा है। रोकने के लिए "रुको" लिखें।');
+  if(has('poora','पूरा','full india','reset','sab','bharat','भारत','india'))if(!places.length)return india(),say('पूरा भारत। 🇮🇳');
+  if(places.length){const p=places[0];fly(p);return say(p.hi+' ('+p.en+') पर चल रहे हैं। ✈')}
+  say('यह मुझे समझ नहीं आया। ये आज़माइए:\n• लेह दिखाओ\n• मेरे नज़दीकी शहर\n• दिल्ली से मुंबई दूरी\n• टूर\n• सैटेलाइट / नक्शा');
+}
+
+/* ---------- UI ---------- */
+function say(t,u){const d=document.createElement('div');d.className='m '+(u?'u':'a');d.textContent=t;
+  $('log').appendChild(d);$('log').scrollTop=1e9}
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('q').value.trim();if(!v)return;
+  $('q').value='';say(v,1);handle(v)});
+['लेह दिखाओ','मेरे नज़दीकी शहर','दिल्ली से मुंबई दूरी','अंडमान','टूर','घुमाओ'].forEach(c=>{
+  const b=document.createElement('button');b.type='button';b.textContent=c;
+  b.onclick=()=>{say(c,1);handle(c)};$('chips').appendChild(b)});
+$('agent-h').onclick=()=>{$('agent').classList.toggle('min');$('chev').textContent=$('agent').classList.contains('min')?'▴':'▾'};
+$('gps').onclick=()=>gps();
+$('b-india').onclick=india;
+$('b-sat').onclick=()=>layer($('b-sat').classList.contains('on')?'street':'sat');
+$('b-pil').onclick=e=>{const on=e.currentTarget.classList.toggle('on');
+  map.setLayoutProperty('pil','visibility',on?'visible':'none')};
+$('b-tour').onclick=()=>touring?stop():tour();
+map.on('dragstart',stopSpin);
+</script>
+</body>
+</html>
