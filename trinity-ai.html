@@ -92,9 +92,9 @@ label{font-size:14px;color:var(--mute)}
   <section class="tab" id="t-set">
     <div class="card"><h3>AI सर्वर</h3>
       <label for="gkey">Google AI Studio key (Gemini) — सबसे आसान, मुफ़्त</label>
-      <input class="w" type="password" id="gkey" placeholder="AIza...  (aistudio.google.com से बनाएँ)">
+      <input class="w" type="password" id="gkey" placeholder="AIza... या AQ... (aistudio.google.com से बनाएँ)">
       <label for="gmodel">Gemini मॉडल का नाम</label>
-      <input class="w" type="text" id="gmodel" placeholder="gemini-1.5-flash">
+      <input class="w" type="text" id="gmodel" placeholder="gemini-2.0-flash">
       <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
       <label for="url">बाहरी API का पता (OpenAI-compatible, वैकल्पिक)</label>
       <input class="w" type="url" id="url" placeholder="http://localhost:11434 या https://api.openrouter.ai/v1">
@@ -157,18 +157,29 @@ function send(){var inp=$("in"),q=inp.value.trim();if(!q)return;inp.value="";inp
 function viaGemini(c){
  var msgs=c.msgs.slice(-10).map(function(m){return{role:m.r==="u"?"user":"model",parts:[{text:m.t}]}});
  var wait=el("div","m a","…");$("msgs").appendChild(wait);$("msgs").scrollTop=$("msgs").scrollHeight;
- var model=db.cfg.gmodel||"gemini-1.5-flash";
+ var model=db.cfg.gmodel||"gemini-2.0-flash";
  var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},60000);
- fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(db.cfg.gkey),
- {method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
-  body:JSON.stringify({contents:msgs,systemInstruction:{parts:[{text:"तुम Trinity AI हो, एक निजी असिस्टेंट। उपयोगकर्ता की भाषा (हिंदी या अंग्रेज़ी) में साफ़ और संक्षिप्त जवाब दो। कोड माँगा जाए तो सही कोड दो।"}]}})})
+ 
+ var isNewKey = db.cfg.gkey && db.cfg.gkey.startsWith("AQ.");
+ var url = "https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent";
+ 
+ var headers = {"Content-Type":"application/json"};
+ if(!isNewKey) { url += "?key=" + encodeURIComponent(db.cfg.gkey); } 
+ else { headers["Authorization"] = "Bearer " + db.cfg.gkey; }
+
+ fetch(url, {
+  method: "POST",
+  headers: headers,
+  signal: ctl.signal,
+  body: JSON.stringify({contents:msgs,systemInstruction:{parts:[{text:"तुम Trinity AI हो, एक निजी असिस्टेंट। उपयोगकर्ता की भाषा (हिंदी या अंग्रेज़ी) में साफ़ और संक्षिप्त जवाब दो। कोड माँगा जाए तो सही कोड दो।"}]}})
+ })
  .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
  .then(function(j){clearTimeout(tm);
   var t=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts.map(function(p){return p.text}).join("");
   if(!t)throw new Error("empty");
   wait.remove();c.msgs.push({r:"a",t:t});save();drawMsgs()})
  .catch(function(){clearTimeout(tm);wait.remove();
-  c.msgs.push({r:"a",t:"Gemini से जवाब नहीं मिला। सेटिंग में key और model का नाम जाँचिए। Key aistudio.google.com से बनती है (AIza... से शुरू)।"});
+  c.msgs.push({r:"a",t:"Gemini से जवाब नहीं मिला। सेटिंग में key और model का नाम जाँचिए।"});
   save();drawMsgs()})}
 function viaServer(c){
  var msgs=[{role:"system",content:"तुम Trinity AI हो, एक निजी असिस्टेंट। उपयोगकर्ता की भाषा (हिंदी या अंग्रेज़ी) में साफ़ और संक्षिप्त जवाब दो।"}];
@@ -209,7 +220,7 @@ function setup(){
  $("in").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,120)+"px"});
  $("newc").onclick=function(){newChat();drawMsgs();show("chat")};
  $("url").value=db.cfg.url||"";$("smodel").value=db.cfg.smodel||"";$("model").value=db.cfg.model||$("model").options[0].value;
- $("gkey").value=db.cfg.gkey||"";$("gmodel").value=db.cfg.gmodel||"gemini-1.5-flash";$("akey").value=db.cfg.akey||"";
+ $("gkey").value=db.cfg.gkey||"";$("gmodel").value=db.cfg.gmodel||"gemini-2.0-flash";$("akey").value=db.cfg.akey||"";
  $("save").onclick=function(){db.cfg.url=$("url").value.trim();db.cfg.smodel=$("smodel").value.trim();db.cfg.model=$("model").value;db.cfg.gkey=$("gkey").value.trim();db.cfg.gmodel=$("gmodel").value.trim();db.cfg.akey=$("akey").value.trim();save();toast("सेटिंग सहेजी गई")};
  var armed=false;$("clr").onclick=function(){if(!armed){armed=true;this.textContent="फिर से दबाएँ: सब मिट जाएगा";var b=this;setTimeout(function(){armed=false;b.textContent="सारा इतिहास मिटाएँ"},3500);return}
   db.chats=[];db.active=null;save();armed=false;this.textContent="सारा इतिहास मिटाएँ";drawMsgs();toast("इतिहास मिटा दिया")};
