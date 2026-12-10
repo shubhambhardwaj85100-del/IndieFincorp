@@ -7,14 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Fraunces:wght@600&display=swap">
 <style>
-:root{--bg:#eef1f6;--surf:#fff;--ink:#16202e;--mute:#5b6778;--line:#d9dfe9;--father:#3b4cca;--son:#0f8b6d;--ghost:#b83b78;--me:#16202e;--meink:#fff;
- box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#eef1f6;--surf:#fff;--ink:#16202e;--mute:#5b6778;--line:#d9dfe9;--father:#3b4cca;--son:#0f8b6d;--ghost:#b83b78;--me:#16202e;--meink:#fff;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101722;--surf:#18212f;--ink:#e8edf5;--mute:#98a3b5;--line:#2a3547;--father:#8d9bff;--son:#4fd0aa;--ghost:#f08ab8;--me:#e8edf5;--meink:#101722}}
 :root[data-theme="dark"]{--bg:#101722;--surf:#18212f;--ink:#e8edf5;--mute:#98a3b5;--line:#2a3547;--father:#8d9bff;--son:#4fd0aa;--ghost:#f08ab8;--me:#e8edf5;--meink:#101722}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--surf);border-bottom:1px solid var(--line)}
 h1{font:600 21px/1 Fraunces,Georgia,serif;margin:0;flex:1;letter-spacing:.2px}
 .dots{display:flex;gap:5px}.dots i{width:10px;height:10px;border-radius:50%;display:block}
@@ -95,7 +94,7 @@ label{font-size:14px;color:var(--mute)}
       <label for="gkey">Google AI Studio key (Gemini) — सबसे आसान, मुफ़्त</label>
       <input class="w" type="password" id="gkey" placeholder="AIza...  (aistudio.google.com से बनाएँ)">
       <label for="gmodel">Gemini मॉडल का नाम</label>
-      <input class="w" type="text" id="gmodel" placeholder="gemini-2.5-flash">
+      <input class="w" type="text" id="gmodel" placeholder="gemini-1.5-flash">
       <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
       <label for="url">बाहरी API का पता (OpenAI-compatible, वैकल्पिक)</label>
       <input class="w" type="url" id="url" placeholder="http://localhost:11434 या https://api.openrouter.ai/v1">
@@ -105,11 +104,11 @@ label{font-size:14px;color:var(--mute)}
       <input class="w" type="text" id="smodel" placeholder="llama3.2:1b">
       <label for="model">मॉडल</label>
       <select id="model" style="max-width:100%;width:100%;margin-top:6px"><option>Llama 3.2 1B (फोन)</option><option>Llama 3.2 3B (फोन)</option><option>Qwen2.5 3B (फोन)</option><option>सर्वर वाला मॉडल</option></select>
-      <p class="note">कनेक्शन की प्राथमिकता: Gemini key → बाहरी API → Claude sample → डेमो। key सिर्फ इस ब्राउज़र में save होती है, किसी को नहीं दिखती।</p>
+      <p class="note">कनेक्शन की प्राथमिकता: Gemini key → बाहरी API → Claude sample → डेमो। key सिर्फ इस ब्राउज़र में save होती है।</p>
       <button class="pri" id="save">सेटिंग सहेजें</button>
     </div>
     <div class="card"><h3>डेटा</h3>
-      <p class="note">चैट इसी ब्राउज़र में सहेजी जाती है और किसी और को नहीं दिखती।</p>
+      <p class="note">चैट इसी ब्राउज़र में सहेजी जाती है।</p>
       <button class="dng" id="clr">सारा इतिहास मिटाएँ</button>
     </div>
   </section>
@@ -158,7 +157,7 @@ function send(){var inp=$("in"),q=inp.value.trim();if(!q)return;inp.value="";inp
 function viaGemini(c){
  var msgs=c.msgs.slice(-10).map(function(m){return{role:m.r==="u"?"user":"model",parts:[{text:m.t}]}});
  var wait=el("div","m a","…");$("msgs").appendChild(wait);$("msgs").scrollTop=$("msgs").scrollHeight;
- var model=db.cfg.gmodel||"gemini-2.5-flash";
+ var model=db.cfg.gmodel||"gemini-1.5-flash";
  var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},60000);
  fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(db.cfg.gkey),
  {method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
@@ -167,8 +166,8 @@ function viaGemini(c){
  .then(function(j){clearTimeout(tm);
   var t=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts.map(function(p){return p.text}).join("");
   if(!t)throw new Error("empty");
-  c.msgs.push({r:"a",t:t});save();drawMsgs()})
- .catch(function(){clearTimeout(tm);
+  wait.remove();c.msgs.push({r:"a",t:t});save();drawMsgs()})
+ .catch(function(){clearTimeout(tm);wait.remove();
   c.msgs.push({r:"a",t:"Gemini से जवाब नहीं मिला। सेटिंग में key और model का नाम जाँचिए। Key aistudio.google.com से बनती है (AIza... से शुरू)।"});
   save();drawMsgs()})}
 function viaServer(c){
@@ -178,8 +177,8 @@ function viaServer(c){
  var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},120000);
  fetch(db.cfg.url.replace(/\/+$/,"")+"/v1/chat/completions",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},db.cfg.akey?{"Authorization":"Bearer "+db.cfg.akey}:{}),body:JSON.stringify({model:db.cfg.smodel||"llama3.2:1b",messages:msgs,stream:false}),signal:ctl.signal})
  .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
- .then(function(j){clearTimeout(tm);var t=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(!t)throw new Error("empty");c.msgs.push({r:"a",t:t});save();drawMsgs()})
- .catch(function(){clearTimeout(tm);c.msgs.push({r:"a",t:"सर्वर से जवाब नहीं मिला। सेटिंग में पता, key और मॉडल का नाम जाँचिए।"});save();drawMsgs()})}
+ .then(function(j){clearTimeout(tm);var t=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(!t)throw new Error("empty");wait.remove();c.msgs.push({r:"a",t:t});save();drawMsgs()})
+ .catch(function(){clearTimeout(tm);wait.remove();c.msgs.push({r:"a",t:"सर्वर से जवाब नहीं मिला। सेटिंग में पता, key और मॉडल का नाम जाँचिए।"});save();drawMsgs()})}
 function finish(c,q,rep){
  if(rep.route==="server"){c.msgs.push({r:"a",t:rep.txt});save();drawMsgs();return}
  if(db.cfg.gkey){viaGemini(c);return}
@@ -188,7 +187,7 @@ function finish(c,q,rep){
  var h=c.msgs.slice(-9,-1).map(function(m){return(m.r==="u"?"उपयोगकर्ता: ":"Trinity: ")+m.t}).join("\n");
  var p="तुम Trinity AI हो, एक निजी असिस्टेंट। उपयोगकर्ता जिस भाषा में लिखे उसी में (हिंदी या अंग्रेज़ी) साफ़ और संक्षिप्त जवाब दो। कोड माँगा जाए तो सही कोड दो।\n\n"+(h?"अब तक की बातचीत:\n"+h+"\n\n":"")+"नया सवाल: "+q;
  var wait=el("div","m a","…");$("msgs").appendChild(wait);
- sampleFn(p,{cache:false,onText:function(o){wait.textContent=o.text;$("msgs").scrollTop=$("msgs").scrollHeight}}).then(function(r){c.msgs.push({r:"a",t:r.text||rep.txt});save();drawMsgs()}).catch(function(e){var m=e&&e.code==="not_granted"?"अनुमति नहीं मिली, इसलिए डेमो जवाब दिया गया।\n\n":"जवाब नहीं मिल सका, डेमो जवाब दिया गया।\n\n";c.msgs.push({r:"a",t:m+rep.txt});save();drawMsgs()})}
+ sampleFn(p,{cache:false,onText:function(o){wait.textContent=o.text;$("msgs").scrollTop=$("msgs").scrollHeight}}).then(function(r){wait.remove();c.msgs.push({r:"a",t:r.text||rep.txt});save();drawMsgs()}).catch(function(e){wait.remove();var m=e&&e.code==="not_granted"?"अनुमति नहीं मिली, इसलिए डेमो जवाब दिया गया।\n\n":"जवाब नहीं मिल सका, डेमो जवाब दिया गया।\n\n";c.msgs.push({r:"a",t:m+rep.txt});save();drawMsgs()})}
 function drawHist(){var h=$("hl");h.innerHTML="";
  if(!db.chats.length){h.appendChild(el("p","note","अभी कोई चैट नहीं है। नई चैट शुरू कीजिए।"));return}
  db.chats.forEach(function(c){var r=el("div","hist"),b=el("button","t",c.title);b.appendChild(document.createElement("br"));b.appendChild(el("small",null,c.msgs.length+" संदेश"));
@@ -210,7 +209,7 @@ function setup(){
  $("in").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,120)+"px"});
  $("newc").onclick=function(){newChat();drawMsgs();show("chat")};
  $("url").value=db.cfg.url||"";$("smodel").value=db.cfg.smodel||"";$("model").value=db.cfg.model||$("model").options[0].value;
- $("gkey").value=db.cfg.gkey||"";$("gmodel").value=db.cfg.gmodel||"gemini-2.5-flash";$("akey").value=db.cfg.akey||"";
+ $("gkey").value=db.cfg.gkey||"";$("gmodel").value=db.cfg.gmodel||"gemini-1.5-flash";$("akey").value=db.cfg.akey||"";
  $("save").onclick=function(){db.cfg.url=$("url").value.trim();db.cfg.smodel=$("smodel").value.trim();db.cfg.model=$("model").value;db.cfg.gkey=$("gkey").value.trim();db.cfg.gmodel=$("gmodel").value.trim();db.cfg.akey=$("akey").value.trim();save();toast("सेटिंग सहेजी गई")};
  var armed=false;$("clr").onclick=function(){if(!armed){armed=true;this.textContent="फिर से दबाएँ: सब मिट जाएगा";var b=this;setTimeout(function(){armed=false;b.textContent="सारा इतिहास मिटाएँ"},3500);return}
   db.chats=[];db.active=null;save();armed=false;this.textContent="सारा इतिहास मिटाएँ";drawMsgs();toast("इतिहास मिटा दिया")};
