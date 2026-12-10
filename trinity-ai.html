@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>Trinity AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Fraunces:wght@600&display=swap">
+<style>
+:root{--bg:#eef1f6;--surf:#fff;--ink:#16202e;--mute:#5b6778;--line:#d9dfe9;--father:#3b4cca;--son:#0f8b6d;--ghost:#b83b78;--me:#16202e;--meink:#fff;
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101722;--surf:#18212f;--ink:#e8edf5;--mute:#98a3b5;--line:#2a3547;--father:#8d9bff;--son:#4fd0aa;--ghost:#f08ab8;--me:#e8edf5;--meink:#101722}}
+:root[data-theme="dark"]{--bg:#101722;--surf:#18212f;--ink:#e8edf5;--mute:#98a3b5;--line:#2a3547;--father:#8d9bff;--son:#4fd0aa;--ghost:#f08ab8;--me:#e8edf5;--meink:#101722}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--surf);border-bottom:1px solid var(--line)}
+h1{font:600 21px/1 Fraunces,Georgia,serif;margin:0;flex:1;letter-spacing:.2px}
+.dots{display:flex;gap:5px}.dots i{width:10px;height:10px;border-radius:50%;display:block}
+.dots i:nth-child(1){background:var(--father)}.dots i:nth-child(2){background:var(--son)}.dots i:nth-child(3){background:var(--ghost)}
+button,select,input,textarea{font:inherit;color:inherit}
+.ib{background:none;border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer}
+main{flex:1;min-height:0;overflow:hidden;position:relative}
+.tab{display:none;height:100%;overflow-y:auto;padding:14px 16px}
+.tab.on{display:flex;flex-direction:column}
+nav{display:flex;background:var(--surf);border-top:1px solid var(--line)}
+nav button{flex:1;padding:12px 4px;background:none;border:0;border-top:3px solid transparent;color:var(--mute);cursor:pointer}
+nav button.on{color:var(--ink);border-top-color:var(--ink);font-weight:600}
+:focus-visible{outline:2px solid var(--father);outline-offset:2px}
+#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.m{max-width:88%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.m.u{align-self:flex-end;background:var(--me);color:var(--meink);border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:var(--surf);border:1px solid var(--line);border-bottom-left-radius:4px}
+.trace{align-self:flex-start;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px;padding-left:4px}
+.trace b{font-weight:600}.f{color:var(--father)}.s{color:var(--son)}.g{color:var(--ghost)}
+.empty{margin:auto;text-align:center;color:var(--mute);max-width:300px}
+.empty h2{font:600 22px Fraunces,Georgia,serif;color:var(--ink);margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.chip{border:1px solid var(--line);background:var(--surf);border-radius:20px;padding:6px 12px;cursor:pointer}
+.bar{display:flex;gap:8px;padding-top:8px;align-items:flex-end}
+.bar textarea{flex:1;resize:none;max-height:120px;border:1px solid var(--line);background:var(--surf);border-radius:14px;padding:10px 12px}
+.bar button{border:0;border-radius:14px;padding:10px 14px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.bar .mic{background:var(--surf);color:var(--ink);border:1px solid var(--line)}
+.bar .mic.rec{background:var(--ghost);color:#fff}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 4px;font-size:17px}
+.card.f{border-left:5px solid var(--father)}.card.s{border-left:5px solid var(--son)}.card.g{border-left:5px solid var(--ghost)}
+.card p{margin:0;color:var(--mute);font-size:14px}
+.st{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-top:6px;color:var(--mute)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+select,input[type=text],input[type=url],input[type=password]{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;max-width:60%}
+input.w{width:100%;max-width:100%;margin:6px 0}
+label{font-size:14px;color:var(--mute)}
+.hist{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:10px 0}
+.hist button.t{flex:1;text-align:left;background:none;border:0;cursor:pointer;padding:0}
+.hist small{color:var(--mute)}
+.pri{background:var(--ink);color:var(--bg);border:0;border-radius:10px;padding:9px 14px;cursor:pointer}
+.dng{background:none;border:1px solid var(--ghost);color:var(--ghost);border-radius:10px;padding:9px 14px;cursor:pointer}
+.note{font-size:13px;color:var(--mute);margin:8px 0}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trinity AI</h1>
+  <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  <button class="ib" id="theme" aria-label="थीम बदलें">◐</button>
+</header>
+<main>
+  <section class="tab on" id="t-chat">
+    <div id="msgs"></div>
+    <div class="bar">
+      <button class="mic" id="mic" aria-label="हिंदी में बोलें">🎙</button>
+      <textarea id="in" rows="1" placeholder="कुछ भी पूछें या लिखवाएँ"></textarea>
+      <button id="send">भेजें</button>
+    </div>
+  </section>
+  <section class="tab" id="t-hist">
+    <button class="pri" id="newc">नई चैट शुरू करें</button>
+    <div id="hl" style="margin-top:10px"></div>
+  </section>
+  <section class="tab" id="t-dash">
+    <div class="card f"><h3>Father – आदेश</h3><p>तय करता है कि काम फोन पर चले या सर्वर पर, और हर परमिशन की अंतिम मंज़ूरी देता है।</p><span class="st">चालू · फोन पर</span></div>
+    <div class="card s"><h3>Son – काम</h3><p>चैट, कोड, फाइलें और इमेज/वीडियो बनाता है, सिर्फ Father के आदेश पर।</p><span class="st" id="sonst">डेमो मोड</span></div>
+    <div class="card g"><h3>Holy Ghost – संचार</h3><p>तीनों के बीच संदेश, याददाश्त, आवाज़ और निगरानी संभालता है।</p><span class="st">चालू · फोन पर</span></div>
+    <div class="card"><h3>कौन सा काम कहाँ चलेगा</h3><div id="routes"></div>
+    <p class="note">इमेज और वीडियो के लिए सेटिंग में सर्वर का पता चाहिए।</p></div>
+  </section>
+  <section class="tab" id="t-set">
+    <div class="card"><h3>AI सर्वर</h3>
+      <label for="gkey">Google AI Studio key (Gemini) — सबसे आसान, मुफ़्त</label>
+      <input class="w" type="password" id="gkey" placeholder="AIza...  (aistudio.google.com से बनाएँ)">
+      <label for="gmodel">Gemini मॉडल का नाम</label>
+      <input class="w" type="text" id="gmodel" placeholder="gemini-2.5-flash">
+      <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
+      <label for="url">बाहरी API का पता (OpenAI-compatible, वैकल्पिक)</label>
+      <input class="w" type="url" id="url" placeholder="http://localhost:11434 या https://api.openrouter.ai/v1">
+      <label for="akey">बाहरी API key (वैकल्पिक)</label>
+      <input class="w" type="password" id="akey" placeholder="sk-...">
+      <label for="smodel">सर्वर/बाहरी API पर मॉडल का नाम</label>
+      <input class="w" type="text" id="smodel" placeholder="llama3.2:1b">
+      <label for="model">मॉडल</label>
+      <select id="model" style="max-width:100%;width:100%;margin-top:6px"><option>Llama 3.2 1B (फोन)</option><option>Llama 3.2 3B (फोन)</option><option>Qwen2.5 3B (फोन)</option><option>सर्वर वाला मॉडल</option></select>
+      <p class="note">कनेक्शन की प्राथमिकता: Gemini key → बाहरी API → Claude sample → डेमो। key सिर्फ इस ब्राउज़र में save होती है, किसी को नहीं दिखती।</p>
+      <button class="pri" id="save">सेटिंग सहेजें</button>
+    </div>
+    <div class="card"><h3>डेटा</h3>
+      <p class="note">चैट इसी ब्राउज़र में सहेजी जाती है और किसी और को नहीं दिखती।</p>
+      <button class="dng" id="clr">सारा इतिहास मिटाएँ</button>
+    </div>
+  </section>
+</main>
+<nav>
+  <button data-t="chat" class="on">चैट</button>
+  <button data-t="hist">इतिहास</button>
+  <button data-t="dash">डैशबोर्ड</button>
+  <button data-t="set">सेटिंग</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var sampleFn=null;var db={chats:[],active:null,cfg:{url:"",model:"Llama 3.2 1B (फोन)",routes:{}}};
+function load(){try{var r=localStorage.getItem("trinity");if(r){var d=JSON.parse(r);if(d&&d.chats){db=d;db.cfg=db.cfg||{url:"",model:"",routes:{}};db.cfg.routes=db.cfg.routes||{}}}}catch(e){}}
+function save(){try{localStorage.setItem("trinity",JSON.stringify(db))}catch(e){}}
+function toast(t){var e=$("toast");e.textContent=t;e.className="toast on";setTimeout(function(){e.className="toast"},1800)}
+function cur(){for(var i=0;i<db.chats.length;i++)if(db.chats[i].id===db.active)return db.chats[i];return null}
+function newChat(){var c={id:"c"+Date.now(),title:"नई चैट",msgs:[]};db.chats.unshift(c);db.active=c.id;save();return c}
+function show(t){var ts=document.querySelectorAll(".tab"),bs=document.querySelectorAll("nav button");
+ for(var i=0;i<ts.length;i++)ts[i].className="tab"+(ts[i].id==="t-"+t?" on":"");
+ for(var j=0;j<bs.length;j++)bs[j].className=bs[j].dataset.t===t?"on":"";
+ if(t==="hist")drawHist();if(t==="dash")drawRoutes()}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function drawMsgs(){var box=$("msgs");box.innerHTML="";var c=cur();
+ if(!c||!c.msgs.length){var em=el("div","empty");em.appendChild(el("h2",null,"Trinity AI"));
+  em.appendChild(el("div",null,"हिंदी या अंग्रेज़ी में लिखिए। हर संदेश तीनों हिस्सों से होकर गुज़रता है।"));
+  var ch=el("div","chips");["नमस्ते","एक Python कोड लिखो","एक इमेज बनाओ"].forEach(function(s){var b=el("button","chip",s);b.onclick=function(){$("in").value=s;send()};ch.appendChild(b)});
+  em.appendChild(ch);box.appendChild(em);return}
+ c.msgs.forEach(function(m){box.appendChild(m.r==="u"?el("div","m u",m.t):el("div","m a",m.t))});
+ box.scrollTop=box.scrollHeight}
+function reply(q){var l=q.toLowerCase();
+ if(/image|इमेज|फोटो|photo|तस्वीर/.test(l))return{route:"server",txt:"इमेज बनाने के लिए अलग सर्वर चाहिए। सेटिंग में सर्वर का पता डालते ही यह चालू हो जाएगा।"};
+ if(/video|वीडियो/.test(l))return{route:"server",txt:"वीडियो बनाना भारी काम है और फोन पर नहीं चलेगा। इसके लिए GPU सर्वर जोड़ना होगा।"};
+ if(/code|कोड|python|पाइथन/.test(l))return{route:"phone",txt:"यह एक डेमो जवाब है:\n\ndef namaste(naam):\n    return \"नमस्ते, \" + naam\n\nprint(namaste(\"दुनिया\"))\n\nसर्वर जुड़ने पर यहाँ असली मॉडल का कोड आएगा।"};
+ if(/नमस्ते|\bhello\b|\bhi\b|\bhey\b/.test(l))return{route:"phone",txt:"नमस्ते! मैं Trinity AI हूँ। अभी मैं डेमो मोड में हूँ, इसलिए जवाब तय हैं। इंटरफ़ेस पूरा चलता है, और असली मॉडल बाद में जुड़ेगा।"};
+ return{route:"phone",txt:"आपने लिखा: “"+q+"”\n\nअभी कोई AI मॉडल जुड़ा नहीं है, इसलिए यह डेमो जवाब है। असली जवाब के लिए सेटिंग में API key डालिए।"}}
+function send(){var inp=$("in"),q=inp.value.trim();if(!q)return;inp.value="";inp.style.height="auto";
+ var c=cur()||newChat();if(!c.msgs.length)c.title=q.slice(0,30);
+ c.msgs.push({r:"u",t:q});save();drawMsgs();
+ var rep=reply(q),box=$("msgs"),tr=el("div","trace");box.appendChild(tr);
+ var steps=[["f","Father","रास्ता चुना: "+(rep.route==="server"?"सर्वर":"फोन")],["s","Son","जवाब लिख रहा है"],["g","Holy Ghost","याददाश्त में सहेजा"]],i=0;
+ (function nx(){if(i<steps.length){var s=steps[i++],d=el("div");var b=el("b",s[0],s[1]);d.appendChild(b);d.appendChild(document.createTextNode(" · "+s[2]));tr.appendChild(d);box.scrollTop=box.scrollHeight;setTimeout(nx,420)}
+  else{finish(c,q,rep)}})()}
+function viaGemini(c){
+ var msgs=c.msgs.slice(-10).map(function(m){return{role:m.r==="u"?"user":"model",parts:[{text:m.t}]}});
+ var wait=el("div","m a","…");$("msgs").appendChild(wait);$("msgs").scrollTop=$("msgs").scrollHeight;
+ var model=db.cfg.gmodel||"gemini-2.5-flash";
+ var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},60000);
+ fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent?key="+encodeURIComponent(db.cfg.gkey),
+ {method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
+  body:JSON.stringify({contents:msgs,systemInstruction:{parts:[{text:"तुम Trinity AI हो, एक निजी असिस्टेंट। उपयोगकर्ता की भाषा (हिंदी या अंग्रेज़ी) में साफ़ और संक्षिप्त जवाब दो। कोड माँगा जाए तो सही कोड दो।"}]}})})
+ .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+ .then(function(j){clearTimeout(tm);
+  var t=j&&j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts.map(function(p){return p.text}).join("");
+  if(!t)throw new Error("empty");
+  c.msgs.push({r:"a",t:t});save();drawMsgs()})
+ .catch(function(){clearTimeout(tm);
+  c.msgs.push({r:"a",t:"Gemini से जवाब नहीं मिला। सेटिंग में key और model का नाम जाँचिए। Key aistudio.google.com से बनती है (AIza... से शुरू)।"});
+  save();drawMsgs()})}
+function viaServer(c){
+ var msgs=[{role:"system",content:"तुम Trinity AI हो, एक निजी असिस्टेंट। उपयोगकर्ता की भाषा (हिंदी या अंग्रेज़ी) में साफ़ और संक्षिप्त जवाब दो।"}];
+ c.msgs.slice(-9).forEach(function(m){msgs.push({role:m.r==="u"?"user":"assistant",content:m.t})});
+ var wait=el("div","m a","…");$("msgs").appendChild(wait);$("msgs").scrollTop=$("msgs").scrollHeight;
+ var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},120000);
+ fetch(db.cfg.url.replace(/\/+$/,"")+"/v1/chat/completions",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},db.cfg.akey?{"Authorization":"Bearer "+db.cfg.akey}:{}),body:JSON.stringify({model:db.cfg.smodel||"llama3.2:1b",messages:msgs,stream:false}),signal:ctl.signal})
+ .then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()})
+ .then(function(j){clearTimeout(tm);var t=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(!t)throw new Error("empty");c.msgs.push({r:"a",t:t});save();drawMsgs()})
+ .catch(function(){clearTimeout(tm);c.msgs.push({r:"a",t:"सर्वर से जवाब नहीं मिला। सेटिंग में पता, key और मॉडल का नाम जाँचिए।"});save();drawMsgs()})}
+function finish(c,q,rep){
+ if(rep.route==="server"){c.msgs.push({r:"a",t:rep.txt});save();drawMsgs();return}
+ if(db.cfg.gkey){viaGemini(c);return}
+ if(db.cfg.url){viaServer(c);return}
+ if(!sampleFn){c.msgs.push({r:"a",t:rep.txt});save();drawMsgs();return}
+ var h=c.msgs.slice(-9,-1).map(function(m){return(m.r==="u"?"उपयोगकर्ता: ":"Trinity: ")+m.t}).join("\n");
+ var p="तुम Trinity AI हो, एक निजी असिस्टेंट। उपयोगकर्ता जिस भाषा में लिखे उसी में (हिंदी या अंग्रेज़ी) साफ़ और संक्षिप्त जवाब दो। कोड माँगा जाए तो सही कोड दो।\n\n"+(h?"अब तक की बातचीत:\n"+h+"\n\n":"")+"नया सवाल: "+q;
+ var wait=el("div","m a","…");$("msgs").appendChild(wait);
+ sampleFn(p,{cache:false,onText:function(o){wait.textContent=o.text;$("msgs").scrollTop=$("msgs").scrollHeight}}).then(function(r){c.msgs.push({r:"a",t:r.text||rep.txt});save();drawMsgs()}).catch(function(e){var m=e&&e.code==="not_granted"?"अनुमति नहीं मिली, इसलिए डेमो जवाब दिया गया।\n\n":"जवाब नहीं मिल सका, डेमो जवाब दिया गया।\n\n";c.msgs.push({r:"a",t:m+rep.txt});save();drawMsgs()})}
+function drawHist(){var h=$("hl");h.innerHTML="";
+ if(!db.chats.length){h.appendChild(el("p","note","अभी कोई चैट नहीं है। नई चैट शुरू कीजिए।"));return}
+ db.chats.forEach(function(c){var r=el("div","hist"),b=el("button","t",c.title);b.appendChild(document.createElement("br"));b.appendChild(el("small",null,c.msgs.length+" संदेश"));
+  b.onclick=function(){db.active=c.id;save();drawMsgs();show("chat")};
+  var d=el("button","ib","हटाएँ");d.onclick=function(){db.chats=db.chats.filter(function(x){return x.id!==c.id});if(db.active===c.id)db.active=null;save();drawHist();drawMsgs()};
+  r.appendChild(b);r.appendChild(d);h.appendChild(r)})}
+var feats=[["chat","चैट"],["code","कोड"],["files","फाइलें"],["voice","आवाज़"],["image","इमेज"],["video","वीडियो"]];
+function drawRoutes(){var r=$("routes");r.innerHTML="";var has=!!db.cfg.url;
+ feats.forEach(function(f){var heavy=f[0]==="image"||f[0]==="video",row=el("div","row"),lb=el("span",null,f[1]),sel=document.createElement("select");
+  [["phone","फोन पर"],["server","सर्वर पर"]].forEach(function(o){var op=el("option",null,o[1]);op.value=o[0];sel.appendChild(op)});
+  var v=db.cfg.routes[f[0]]||(heavy?"server":"phone");sel.value=v;
+  sel.onchange=function(){db.cfg.routes[f[0]]=sel.value;save();toast(f[1]+": "+(sel.value==="server"?"सर्वर पर":"फोन पर"))};
+  row.appendChild(lb);row.appendChild(sel);r.appendChild(row)});
+ $("sonst").textContent=db.cfg.gkey?"Gemini से जुड़ा · असली जवाब":(db.cfg.url?"बाहरी API सहेजी गई":(sampleFn?"Claude से जुड़ा · असली जवाब":"डेमो मोड · API नहीं जुड़ी"))}
+function setup(){
+ var nb=document.querySelectorAll("nav button");for(var i=0;i<nb.length;i++)nb[i].onclick=function(){show(this.dataset.t)};
+ $("send").onclick=send;
+ $("in").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+ $("in").addEventListener("input",function(){this.style.height="auto";this.style.height=Math.min(this.scrollHeight,120)+"px"});
+ $("newc").onclick=function(){newChat();drawMsgs();show("chat")};
+ $("url").value=db.cfg.url||"";$("smodel").value=db.cfg.smodel||"";$("model").value=db.cfg.model||$("model").options[0].value;
+ $("gkey").value=db.cfg.gkey||"";$("gmodel").value=db.cfg.gmodel||"gemini-2.5-flash";$("akey").value=db.cfg.akey||"";
+ $("save").onclick=function(){db.cfg.url=$("url").value.trim();db.cfg.smodel=$("smodel").value.trim();db.cfg.model=$("model").value;db.cfg.gkey=$("gkey").value.trim();db.cfg.gmodel=$("gmodel").value.trim();db.cfg.akey=$("akey").value.trim();save();toast("सेटिंग सहेजी गई")};
+ var armed=false;$("clr").onclick=function(){if(!armed){armed=true;this.textContent="फिर से दबाएँ: सब मिट जाएगा";var b=this;setTimeout(function(){armed=false;b.textContent="सारा इतिहास मिटाएँ"},3500);return}
+  db.chats=[];db.active=null;save();armed=false;this.textContent="सारा इतिहास मिटाएँ";drawMsgs();toast("इतिहास मिटा दिया")};
+ $("theme").onclick=function(){var r=document.documentElement,d=r.getAttribute("data-theme");
+  var dark=d?d==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.setAttribute("data-theme",dark?"light":"dark")};
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=$("mic"),rec=null;
+ mic.onclick=function(){if(!SR){toast("इस ब्राउज़र में आवाज़ से लिखना उपलब्ध नहीं है");return}
+  if(rec){rec.stop();return}
+  try{rec=new SR();rec.lang="hi-IN";rec.interimResults=false;mic.className="mic rec";
+   rec.onresult=function(e){$("in").value=e.results[0][0].transcript};
+   rec.onend=function(){rec=null;mic.className="mic"};
+   rec.onerror=function(){rec=null;mic.className="mic";toast("माइक्रोफ़ोन की अनुमति दीजिए")};
+   rec.start()}catch(e){rec=null;mic.className="mic";toast("माइक शुरू नहीं हो सका")}}}
+load();if(!cur())db.active=db.chats.length?db.chats[0].id:null;setup();drawMsgs();drawRoutes();
+try{if(window.claude&&claude.use)claude.use("sample").then(function(f){if(f){sampleFn=f;drawRoutes()}}).catch(function(){})}catch(e){}
+})();
+</script>
+</body>
+</html>
